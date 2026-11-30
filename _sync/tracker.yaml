@@ -346,8 +346,26 @@ skills:
       - _shared/tools/ticket_cost.py
       - _shared/tools/test_ticket_cost.py
       - _shared/tools/check_worktree.py
-    last_synced_commit: e42fff8
-    last_synced_at: 2026-11-13
+    last_synced_commit: d60328a
+    last_synced_at: 2026-11-30
+    sync_2026_11_30:
+      synced: >
+        check_artifacts.py G-TRAPS (9ada40a): traps-imp / traps-tc / traps-code rows in pre-commit,
+        project_traps, trap_ids, traps_answered, the no-trap-file waiver, blast-radius.md skipped for
+        doc-only / spike / no-ticket. T-TC-02 variant axes (d60328a): variant_axes + axes_answered,
+        every axis value of the trap file needs a `## Variant axes` row. Tests: 4 trap + 4 axes cases.
+      changed_vs_private: >
+        project_traps reads the output root through _project_path (both config shapes, output_dir);
+        the manifest comment drops the owner quote; the T-TC-02 comment uses PROJ ids and no network
+        owner names; the test-cases message points to do-ticket phases/design.md; fixture
+        OrtecClient.Send -> PlannerClient.Send.
+      deferred: >
+        The do-ticket doc side of G-TRAPS (blast-radius.md / code-quality-review.md / phases/design.md
+        `## PROD bug traps` and `## Variant axes` steps) is NOT mirrored yet; it rides on the do-ticket
+        entry, whose commit stays at e42fff8. Until then the gate waives itself in the public repo (no
+        knowledge_prod_bug_traps.md in a fresh project).
+      tests: >
+        From the public copy: test_check_artifacts 80 OK.
     sync_2026_11_13:
       synced: >
         check_flow_registries.py business-flow audit (business_flows_path, audit_business_flows) and the

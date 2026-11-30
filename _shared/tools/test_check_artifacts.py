@@ -705,5 +705,128 @@ class TCGateTests(unittest.TestCase):
             self.assertIn(f"waived   {self.RESULTS}", out, t)
 
 
+class PreCommitTrapGateTests(unittest.TestCase):
+    """G-TRAPS (2026-11-26): 38 PROD bugs fell into a few classes, each a trap id in the project's
+    knowledge_prod_bug_traps.md. The owning artifact must answer every id of its group."""
+    run_gate = PreCommitGateTests.run_gate
+
+    TRAPS = ("# traps\n\n```markdown\n| T-TC-99 | applies |\n```\n\n"
+             "### T-IMP-01 — callers\n### T-TC-01 — empty field\n### T-MIG-01 — migrated data\n"
+             "### T-CODE-01 — fail loud\n### T-SEC-01 — login\n")
+    IMP = "# Blast\n\n## PROD bug traps\n| Trap | Verdict |\n|---|---|\n| T-IMP-01 | ok — 3 callers grepped in TaskSlaOrchestrator |\n"
+    TC = ("## PROD bug traps\n| Trap | Verdict |\n|---|---|\n| T-TC-01 | applies → TC-04 |\n"
+          "| T-MIG-01 | n/a — no migrated records are touched |\n")
+    CODE = ("## PROD bug traps\n| Trap | Verdict |\n|---|---|\n| T-CODE-01 | fixed — PlannerClient.Send throws on 4xx |\n"
+            "| T-SEC-01 | n/a — the diff adds no endpoint |\n")
+
+    def files(self, imp=IMP, tc=TC, code=CODE):
+        f = dict(PreCommitGateTests.FULL)
+        f["blast-radius.md"] = imp
+        f["test-cases.md"] = f["test-cases.md"] + "\n" + tc
+        f["code-quality-review.md"] = f["code-quality-review.md"] + "\n" + code
+        return f
+
+    def gate(self, files, traps=None, ticket_type="crud-feature"):
+        with tempfile.TemporaryDirectory() as docs:
+            if traps is not False:
+                (Path(docs) / "knowledge_prod_bug_traps.md").write_text(traps or self.TRAPS, encoding="utf-8")
+            projects = (f"active: p\nprojects:\n  p:\n    paths: {{output_root: '{Path(docs).as_posix()}'}}\n"
+                        "    ac_proof: {required: true}\n")
+            return self.run_gate(files, projects=projects, ticket_type=ticket_type)
+
+    def test_all_answered_passes(self):
+        code, out = self.gate(self.files())
+        self.assertEqual(code, 0, out)
+        self.assertIn("2 T-TC / T-MIG traps answered (1 live, 1 n/a)", out)
+
+    def test_project_without_trap_file_is_waived(self):
+        code, out = self.gate(PreCommitGateTests.FULL, traps=False)
+        self.assertEqual(code, 0, out)
+        self.assertIn("has no knowledge_prod_bug_traps.md", out)
+
+    def test_missing_section_blocks(self):
+        code, out = self.gate(self.files(code="nothing here\n"))
+        self.assertEqual(code, 2, out)
+        self.assertIn("no '## PROD bug traps' section", out)
+
+    def test_missing_id_blocks(self):
+        code, out = self.gate(self.files(tc=self.TC.replace("| T-MIG-01 | n/a — no migrated records are touched |\n", "")))
+        self.assertEqual(code, 2, out)
+        self.assertIn("T-MIG-01: no row", out)
+
+    def test_ids_in_a_code_fence_of_the_trap_file_are_not_traps(self):
+        code, out = self.gate(self.files())
+        self.assertNotIn("T-TC-99", out)
+
+    def test_bad_verdicts_block(self):
+        for bad, why in (("| T-TC-01 | applies |", "names no TC-"),
+                         ("| T-TC-01 | n/a — no |", "3+ words"),
+                         ("| T-TC-01 | maybe later |", "is not applies"),
+                         ("| T-TC-01 | applies → <TC ids> |", "is not applies")):
+            code, out = self.gate(self.files(tc=self.TC.replace("| T-TC-01 | applies → TC-04 |", bad)))
+            self.assertEqual(code, 2, bad + out)
+            self.assertIn(why, out, bad)
+        code, out = self.gate(self.files(code=self.CODE.replace("fixed — PlannerClient.Send throws on 4xx", "ok")))
+        self.assertEqual(code, 2, out)
+        self.assertIn("must say where", out)
+
+    def test_broken_trap_file_blocks(self):
+        code, out = self.gate(self.files(), traps="# traps with no heading ids\n")
+        self.assertEqual(code, 2, out)
+        self.assertIn("trap file is broken", out)
+
+    AXES_TRAPS = TRAPS + ("### T-TC-02 — other party\n\n| Axis | Values |\n|---|---|\n"
+                          "| party | AO, PO, CO |\n| network type | fibre, coax |\n")
+    AXES_OK = ("\n## TC-04 — AO happy path\n\n## TC-05 — CO sync\n\n## Variant axes\n"
+               "| Axis | Value | Verdict |\n|---|---|---|\n"
+               "| party | AO | applies → TC-04 |\n| party | PO | n/a — PO cannot reach the in-task update |\n"
+               "| party | CO | applies → TC-05 |\n| network type | all | n/a — ticket reads no network field |\n")
+    TC_02 = "| T-TC-02 | applies → TC-04, TC-05 |\n"
+
+    def test_variant_axes_all_answered_passes(self):
+        f = self.files(tc=self.TC + self.TC_02 + self.AXES_OK)
+        f["test-evidence/tc-results.md"] += (f"| TC-04 | API | `SlaTests.Ao` (2 passed) | local | {DEMO} | PASS |\n"
+                                             f"| TC-05 | API | `SlaTests.Co` (1 passed) | local | {DEMO} | PASS |\n")
+        code, out = self.gate(f, traps=self.AXES_TRAPS)
+        self.assertEqual(code, 0, out)
+        self.assertIn("variant axes 5 value(s), 2 with a case", out)
+
+    def test_variant_axes_missing_section_blocks(self):
+        code, out = self.gate(self.files(tc=self.TC + self.TC_02), traps=self.AXES_TRAPS)
+        self.assertEqual(code, 2, out)
+        self.assertIn("no '## Variant axes' section", out)
+
+    def test_party_not_named_in_ticket_still_needs_a_row(self):
+        tc = self.TC + self.TC_02 + self.AXES_OK.replace("| party | PO | n/a — PO cannot reach the in-task update |\n", "")
+        code, out = self.gate(self.files(tc=tc), traps=self.AXES_TRAPS)
+        self.assertEqual(code, 2, out)
+        self.assertIn("party × po: no row", out)
+
+    def test_variant_axes_bad_rows_block(self):
+        for old, new, why in (
+                ("| party | CO | applies → TC-05 |", "| party | CO | applies → TC-77 |", "no heading in the file"),
+                ("| party | CO | applies → TC-05 |", "| party | CO | applies |", "names no TC-"),
+                ("| party | CO | applies → TC-05 |", "| party | CO | ok — checked |", "is not applies"),
+                ("n/a — PO cannot reach the in-task update", "n/a — no", "3+ words"),
+                ("| network type | all | n/a — ticket reads no network field |",
+                 "| network type | all | applies → TC-04 |", "only 'n/a")):
+            tc = self.TC + self.TC_02 + self.AXES_OK.replace(old, new)
+            code, out = self.gate(self.files(tc=tc), traps=self.AXES_TRAPS)
+            self.assertEqual(code, 2, new + out)
+            self.assertIn(why, out, new)
+
+    def test_blast_radius_waived_for_doc_only_and_spike(self):
+        for t in ("doc-only", "spike"):
+            code, out = self.gate(self.files(imp=""), ticket_type=t)
+            self.assertIn("waived   blast-radius.md", out, t)
+
+    def test_missing_blast_radius_blocks_crud_feature(self):
+        f = self.files()
+        del f["blast-radius.md"]
+        code, out = self.gate(f)
+        self.assertEqual(code, 2, out)
+        self.assertIn("MISSING  blast-radius.md", out)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

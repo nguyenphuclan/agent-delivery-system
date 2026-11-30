@@ -110,6 +110,12 @@ REQUIRED = {
         ("ticket-context.yaml", "Phase 6c flow gate: flow_gate.decision on record, naming the business-flows file read", "flow-gate"),
         *E2E_LOCAL,
         _TC,
+        # 38 PROD bugs in four months fell into a few classes; each class is a trap id in
+        # <output_root>/knowledge_prod_bug_traps.md. Prose alone gets skipped (a step owned by another
+        # phase is skipped), so the owning artifact must answer every id. No trap file = gate waived.
+        ("blast-radius.md", "G-TRAPS: '## PROD bug traps' answers every T-IMP trap (do-ticket 8.7)", "traps-imp"),
+        ("test-cases.md", "G-TRAPS: '## PROD bug traps' answers every T-TC / T-MIG trap (do-ticket phases/design.md)", "traps-tc"),
+        ("code-quality-review.md", "G-TRAPS: '## PROD bug traps' answers every T-CODE / T-SEC trap (do-ticket 13.5)", "traps-code"),
     ],
     "pre-push": [
         ("code-quality-review.md", "the quality review push-code asks for", True),
@@ -140,8 +146,8 @@ NO_TEST_CASES = {"test-cases.md", E2E_RESULTS, TC_RESULTS}
 # Types that genuinely skip a phase, per do-ticket/ticket-types.md. Listed so a
 # legitimate skip is a stated fact rather than a silent pass.
 SKIPS = {
-    "doc-only": {"code-quality-review.md", "implement-summary.md", "test-evidence", *NO_TEST_CASES},
-    "spike": {"code-quality-review.md", "implement-summary.md", "test-evidence", *NO_TEST_CASES},
+    "doc-only": {"code-quality-review.md", "implement-summary.md", "test-evidence", *NO_TEST_CASES, "blast-radius.md"},
+    "spike": {"code-quality-review.md", "implement-summary.md", "test-evidence", *NO_TEST_CASES, "blast-radius.md"},
     "hotfix": {"code-quality-review.md", "test-evidence", *NO_TEST_CASES},
     # these types do not run api-test (phases/verify.md, Phase 15 skip list)
     "refactor": {"test-evidence", *NO_TEST_CASES},
@@ -152,7 +158,7 @@ SKIPS = {
     "crud-feature": set(),
     "bugfix-investigated": set(),
     # a push with no ticket has no do-ticket run, so no telemetry can exist
-    "no-ticket": {"run-telemetry.yaml", *NO_TEST_CASES},
+    "no-ticket": {"run-telemetry.yaml", *NO_TEST_CASES, "blast-radius.md"},
 }
 
 REGRESSION_RE = re.compile(r"Regression:\s*([\d,]+)\s+passed,\s*([\d,]+)\s+failed", re.I)
@@ -192,6 +198,150 @@ def phase_skipped(d: Path, phase: str) -> bool:
     """The user may defer a phase explicitly; that skip is logged in run-telemetry skipped_phases."""
     skipped = _yaml(d / "run-telemetry.yaml").get("skipped_phases") or []
     return any((s.get("phase") if isinstance(s, dict) else s) == phase for s in skipped)
+
+# --------------------------------------------------------------------------
+# G-TRAPS. The rules: <output_root>/knowledge_prod_bug_traps.md "How do-ticket uses this file".
+# A project without the file waives the gate; a project WITH it gets no PASS from an unreadable answer.
+# --------------------------------------------------------------------------
+
+TRAPS_FILE = "knowledge_prod_bug_traps.md"
+TRAP_HEAD_RE = re.compile(r"^#{2,4}\s+(T-(IMP|TC|MIG|CODE|SEC)-\d{2})\b", re.M)
+TRAP_ID_RE = re.compile(r"\bT-(?:IMP|TC|MIG|CODE|SEC)-\d{2}\b")
+TRAP_GROUPS = {"traps-imp": ("IMP",), "traps-tc": ("TC", "MIG"), "traps-code": ("CODE", "SEC")}
+TRAP_VERDICT_RE = re.compile(r"^[\W_]*(applies|ok|fixed|n/a)\b(.*)$", re.I | re.S)
+
+
+def project_traps() -> Path | None:
+    """The active project's PROD bug trap file, or None."""
+    root = _project_path("output_root")
+    if not root:
+        return None
+    p = Path(root) / TRAPS_FILE
+    return p if p.exists() else None
+
+
+def trap_ids(traps: Path, kinds: tuple[str, ...]) -> list[str]:
+    text = FENCE_RE.sub("", traps.read_text(encoding="utf-8-sig"))
+    return [m.group(1) for m in TRAP_HEAD_RE.finditer(text) if m.group(2) in kinds]
+
+
+def traps_answered(path: Path, measure: str, traps: Path) -> tuple[bool, str]:
+    """Every trap id of the group has a row in `## PROD bug traps` whose verdict is applies / ok / fixed /
+    n/a — <reason>. In test-cases.md an `applies` row must name the TC/E2E ids that cover it."""
+    kinds = TRAP_GROUPS[measure]
+    label = " / ".join(f"T-{k}" for k in kinds)
+    want = trap_ids(traps, kinds)
+    if not want:
+        return False, f"{traps.name} has no {label} trap heading - the trap file is broken, fix it first"
+    sec = [body for _, title, body in _sections(path.read_text(encoding="utf-8-sig"))
+           if title.strip().lower().startswith("prod bug traps")]
+    if not sec:
+        return False, f"no '## PROD bug traps' section - answer all {len(want)} {label} traps of {traps.name}"
+    rows: dict[str, str] = {}
+    for _, table_rows in _tables(sec[0]):
+        for row in table_rows:
+            ids = TRAP_ID_RE.findall(row[0]) if row else []
+            for tid in ids:
+                rows[tid] = " ".join(c for c in row[1:] if c).strip()
+    problems = []
+    for tid in want:
+        verdict = rows.get(tid)
+        if verdict is None:
+            problems.append(f"{tid}: no row")
+            continue
+        m = TRAP_VERDICT_RE.match(verdict)
+        if not m or PLACEHOLDER_RE.search(verdict):
+            problems.append(f"{tid}: verdict '{verdict[:30]}' is not applies / ok / fixed / n/a — <reason>")
+            continue
+        word, rest = m.group(1).lower(), m.group(2)
+        if word == "n/a" and len(re.findall(r"[A-Za-z]{2,}", rest)) < 3:
+            problems.append(f"{tid}: n/a needs a reason of 3+ words")
+        elif word == "applies" and measure == "traps-tc" and not CASE_ID_RE.search(rest):
+            problems.append(f"{tid}: applies but names no TC-/E2E- case")
+        elif word in ("ok", "fixed") and not re.search(r"[A-Za-z]{3,}", rest):
+            problems.append(f"{tid}: {word} must say where it was checked (file or method)")
+    axes_note = ""
+    if measure == "traps-tc":
+        axes = variant_axes(traps)
+        if axes:
+            ok, axes_note = axes_answered(path.read_text(encoding="utf-8-sig"), axes)
+            if not ok:
+                problems.append(axes_note)
+    if problems:
+        return False, f"{len(problems)} of {len(want)} {label} trap(s) unanswered: " + "; ".join(problems[:6])
+    live = sum(1 for t in want if not rows[t].lower().lstrip(" *_`").startswith("n/a"))
+    return True, (f"{len(want)} {label} traps answered ({live} live, {len(want) - live} n/a)"
+                  + (f"; {axes_note}" if axes_note else ""))
+
+
+# T-TC-02: the Variant matrix rows are the types the ticket NAMES. The PROD bugs came from the ones it
+# did not name: another party (PROJ-11410 one operator role only, PROJ-11725 another role's export),
+# another network type (PROJ-11395) or another network owner (PROJ-11640). The trap file lists the axis
+# values; test-cases.md answers every value, named in the ticket or not.
+AXES_SECTION_RE = re.compile(r"variant\s+axes\b", re.I)
+
+
+def _norm(cell: str) -> str:
+    return re.sub(r"\s+", " ", cell.strip().strip("*_`").strip().lower())
+
+
+def variant_axes(traps: Path) -> dict[str, list[str]]:
+    """{axis: [values]} from the `| Axis | Values |` table under the T-TC-02 heading; {} when there is none."""
+    for _level, title, body in _sections(traps.read_text(encoding="utf-8-sig")):
+        if not title.startswith("T-TC-02"):
+            continue
+        for header, rows in _tables(body):
+            if header and _norm(header[0]) == "axis":
+                return {_norm(r[0]): [_norm(v) for v in r[1].split(",") if v.strip()]
+                        for r in rows if len(r) > 1 and r[0].strip()}
+    return {}
+
+
+def axes_answered(text: str, axes: dict[str, list[str]]) -> tuple[bool, str]:
+    """`## Variant axes` has a row per axis value: `applies → TC-..` naming a case headed in the file, or
+    `n/a — <3+ word reason>`. One `all` row per axis may stand for every value, with n/a only."""
+    secs = _sections(text)
+    sec = [s for s in secs if AXES_SECTION_RE.match(s[1])]
+    total = sum(len(v) for v in axes.values())
+    if not sec:
+        return False, f"T-TC-02: no '## Variant axes' section - answer all {total} axis values ({', '.join(axes)})"
+    got: dict[tuple[str, str], str] = {}
+    for _header, rows in _tables(sec[-1][2]):
+        for r in rows:
+            if len(r) >= 3:
+                got[(_norm(r[0]), _norm(r[1]))] = r[2].strip()
+    headed = {m.group(0) for _l, t, _b in secs for m in [CASE_ID_RE.match(t)] if m}
+    problems, live = [], 0
+    for axis, values in axes.items():
+        every = got.get((axis, "all"))
+        if every is not None:
+            m = TRAP_VERDICT_RE.match(every)
+            if not m or m.group(1).lower() != "n/a" or len(re.findall(r"[A-Za-z]{2,}", m.group(2))) < 3:
+                problems.append(f"{axis} × all: only 'n/a — <3+ word reason>' may cover every value")
+            continue
+        for v in values:
+            verdict = got.get((axis, v))
+            if verdict is None:
+                problems.append(f"{axis} × {v}: no row")
+                continue
+            m = TRAP_VERDICT_RE.match(verdict)
+            word = m.group(1).lower() if m else ""
+            if not m or PLACEHOLDER_RE.search(verdict) or word not in ("applies", "n/a"):
+                problems.append(f"{axis} × {v}: '{verdict[:30]}' is not applies → TC-.. / n/a — <reason>")
+            elif word == "n/a" and len(re.findall(r"[A-Za-z]{2,}", m.group(2))) < 3:
+                problems.append(f"{axis} × {v}: n/a needs a reason of 3+ words")
+            elif word == "applies":
+                ids = set(CASE_ID_RE.findall(m.group(2)))
+                if not ids:
+                    problems.append(f"{axis} × {v}: applies but names no TC-/E2E- case")
+                elif ids - headed:
+                    problems.append(f"{axis} × {v}: case(s) {sorted(ids - headed)[:3]} have no heading in the file")
+                else:
+                    live += 1
+    if problems:
+        return False, f"T-TC-02 variant axes: {len(problems)} gap(s): " + "; ".join(problems[:4])
+    return True, f"variant axes {total} value(s), {live} with a case"
+
 
 
 def gates_armed(d: Path) -> bool:
@@ -802,6 +952,9 @@ def main() -> int:
         if measure == "flow-gate" and args.ticket_type not in FLOW_GATE_TYPES:
             waived.append((name, f"type '{args.ticket_type}' does not run analyze, so no 6c flow gate"))
             continue
+        if isinstance(measure, str) and measure.startswith("traps-") and project_traps() is None:
+            waived.append((name + " traps", f"active project has no {TRAPS_FILE}"))
+            continue
         p = d / name
         if not p.exists() or (p.is_file() and p.stat().st_size == 0):
             missing.append((name, why))
@@ -831,6 +984,9 @@ def main() -> int:
             measured, evidence = e2e_results(p, ("local", "test"))
         elif measure == "tc-results":
             measured, evidence = tc_results(p, check_stale=args.gate in STALE_GATES)
+        elif isinstance(measure, str) and measure.startswith("traps-"):
+            measured, evidence = traps_answered(p, measure, project_traps())
+            name = name + " traps"
         elif measure == "kcheck-done":
             measured, evidence = checkpoints_logged(p, ["K4"])
         elif measure:
