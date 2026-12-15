@@ -125,6 +125,12 @@ Output: `completeness-audit.md`. Gaps block phase 16 (`commit`) until user decid
 
 User reviews `review-priorities.md` (5-min read), not 40-file diff.
 
+**End of 13 with `manual_qc: none` — blind tester pass 2 + mutants** (`../no-manual-qc.md` § B, § C). A fresh
+subagent gets only the ticket text and the full diff, never `test-cases.md`, and lists what it would test. Add
+every real case we lack (`blind-2`), record `## Pass 2` in `test-evidence/blind-cases.md`. Then break each core
+rule once on purpose and see a test go red (`## Mutants` in `tc-results.md`); a mutant no test catches is a
+missing case. New cases → back through 10 / 11 / 12 before 13.5.
+
 ## Phase 13.5 — `code-quality-review`
 
 Runs after `completeness-audit` (13), before `env-gate` (14). The QUALITY pass do-ticket was missing — completeness-audit asks "did you cover the change-types", invariant-check asks "is it domain-correct"; this asks **"is the code well-built"**. Full spec, dimensions and output template in `code-quality-review.md` §B.

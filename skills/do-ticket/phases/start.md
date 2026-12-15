@@ -15,6 +15,9 @@ A bare file name here (`ticket-types.md`, `do-ticket-update.md`, …) is a do-ti
      by the user (replacing the agent's own entry), take it through the replan question in
      `do-ticket-update.md`, and resume at `plan` instead of the next phase. None of the listed items changed →
      resume as normal.
+   - **PO answers.** `po_comment` has an open item → read the ticket comments newer than `po_comment.posted_at`
+     (`_shared/po-questions-protocol.md` § 6). An answer → K2 + `decisions[]`; one that differs from
+     `built_with` → the replan question in `do-ticket-update.md`.
    - If `ticket-context.yaml` exists but **fails to parse** (malformed YAML) → warn: *"ticket-context.yaml is corrupt. Recreate from state? (y/n)"* → yes: delete and go to step 4 backfill; no: abort.
 2. Branch on state:
    - **No state** → fresh start → Phase 1.

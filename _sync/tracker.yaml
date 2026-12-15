@@ -66,6 +66,12 @@ skills:
       - _shared/comment-protocol.md
     last_synced_commit: e42fff8
     last_synced_at: 2026-11-13
+    sync_2026_12_15:
+      synced: >
+        PARTIAL (from bd35820): NEW po-questions-protocol.md and bug-ledger-protocol.md (people, boards
+        and company paths removed); check_artifacts gates case-sources, blind-cases, bug-log, po-comment,
+        po-required + NEW test_no_manual_qc_gates.py (23 tests); config template keys manual_qc, po,
+        bug_ledger. last_synced_commit not advanced.
     sync_2026_11_13:
       synced: >
         agent-docs-layout flows/ line (business_flows.yaml + _concerns.yaml next to the procedures);
@@ -103,6 +109,16 @@ skills:
       - skills/do-ticket/triage-scoring.md
     last_synced_commit: e42fff8
     last_synced_at: 2026-11-13
+    sync_2026_12_15:
+      synced: >
+        PARTIAL (last_synced_commit NOT advanced: older hunks since e42fff8 are still unsynced). From
+        bd35820: test-as-if-no-QC (no-manual-qc.md NEW - 12 case sources, blind tester 2 passes, mutants),
+        step 6d PO comment, PO answers read at resume / done, bug-log at done, FAIL -> ledger, gap -> PO
+        comment in promote-knowledge, po_comment in the context schema.
+      skipped: >
+        Everything built on a company-private org skill repo (never_mirrored.org_skill_bridge_2026_12_15):
+        output contract, org watch, templates tool, knowledge pack, spec-files / knowledge-pack gates;
+        owner-report and qc-evidence rows (not mirrored files).
     sync_2026_11_13:
       synced: >
         Business flows in 6c (which file, FG-1..FG-10 record, skip by type) + contracts, schema, router

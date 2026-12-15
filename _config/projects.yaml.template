@@ -87,6 +87,21 @@ projects:
       grafana_repo: myapp-grafana-dashboards
       log_aggregator: ""                 # e.g. "https://logs.example.com"
 
+    # ─── Test as if there is no QC (do-ticket/no-manual-qc.md) ──────────
+    # none = the agent tests as if nobody tests after it (QC may still exist).
+    # Turns on the gates case-sources, blind-cases and bug-log. Leave it out to keep them off.
+    manual_qc: none
+
+    # Who answers business questions (_shared/po-questions-protocol.md). Turns on the
+    # PO comment of do-ticket step 6d and the gates po-comment / po-required.
+    po:
+      default:
+        - {name: Product Owner, account_id: "<jira account id>"}
+      per_jira_project: {}               # e.g. BOARDX: [ {name: ..., account_id: ...}, ... ] - tag all of them
+
+    # Every bug our tests find, and every bug found after them (_shared/bug-ledger-protocol.md).
+    bug_ledger: knowledge_bug_ledger.md  # relative to output_dir
+
   # ─── Additional projects ─────────────────────────────────────────────────
   # Add more `<project>:` blocks here. Only ONE may have `active: true`.
   #

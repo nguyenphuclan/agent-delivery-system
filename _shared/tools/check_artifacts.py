@@ -116,6 +116,10 @@ REQUIRED = {
         ("blast-radius.md", "G-TRAPS: '## PROD bug traps' answers every T-IMP trap (do-ticket 8.7)", "traps-imp"),
         ("test-cases.md", "G-TRAPS: '## PROD bug traps' answers every T-TC / T-MIG trap (do-ticket phases/design.md)", "traps-tc"),
         ("code-quality-review.md", "G-TRAPS: '## PROD bug traps' answers every T-CODE / T-SEC trap (do-ticket 13.5)", "traps-code"),
+        # Test as if there is no QC (projects.<active>.manual_qc: none) - do-ticket/no-manual-qc.md.
+        ("test-cases.md", "no-manual-qc § A: '## Case sources' answers CS-1..CS-12", "case-sources"),
+        ("test-evidence/blind-cases.md", "no-manual-qc § B: blind tester Pass 1 + Pass 2, each with 'Missing cases added:'", "blind-cases"),
+        ("ticket-context.yaml", "step 6d: po_comment on record - posted, merged into the spec comment, or none-needed", "po-comment"),
     ],
     "pre-push": [
         ("code-quality-review.md", "the quality review push-code asks for", True),
@@ -126,6 +130,7 @@ REQUIRED = {
     "pr": [
         ("plan.md", "implementation intent, read by pr-description", False),
         ("implement-summary.md", "what was actually changed, read by pr-description", False),
+        ("ticket-context.yaml", "po-questions-protocol: no open REQUIRED PO question", "po-required"),
         *E2E_LOCAL,
         _TC,
     ],
@@ -137,17 +142,23 @@ REQUIRED = {
         ("run-telemetry.yaml", "phase outcomes + failure modes for /learn", "telemetry"),
         ("run-telemetry.yaml", "knowledge checkpoint K4 (catch-up after CI / review / QC)", "kcheck-done"),
         ("implement-summary.md", "the as-built record", False),
+        # Every bug a test finds, or someone reports after the tests, goes in the ledger at once.
+        ("test-evidence/bug-log.md", "bug-ledger-protocol: one row per bug with its ledger id, or 'No bugs found by tests on <date>.'", "bug-log"),
+        ("ticket-context.yaml", "po-questions-protocol: no open REQUIRED PO question", "po-required"),
     ],
 }
 
 # Types whose phase list has no `test-cases` (ticket-types.md), so no matrix and no 15.1 `e2e`.
 NO_TEST_CASES = {"test-cases.md", E2E_RESULTS, TC_RESULTS}
+NO_QC_TESTS = {"test-evidence/blind-cases.md", "test-evidence/bug-log.md"}   # do-ticket/no-manual-qc.md
 
 # Types that genuinely skip a phase, per do-ticket/ticket-types.md. Listed so a
 # legitimate skip is a stated fact rather than a silent pass.
 SKIPS = {
-    "doc-only": {"code-quality-review.md", "implement-summary.md", "test-evidence", *NO_TEST_CASES, "blast-radius.md"},
-    "spike": {"code-quality-review.md", "implement-summary.md", "test-evidence", *NO_TEST_CASES, "blast-radius.md"},
+    "doc-only": {"code-quality-review.md", "implement-summary.md", "test-evidence", *NO_TEST_CASES, *NO_QC_TESTS,
+                 "blast-radius.md"},
+    "spike": {"code-quality-review.md", "implement-summary.md", "test-evidence", *NO_TEST_CASES, *NO_QC_TESTS,
+              "blast-radius.md"},
     "hotfix": {"code-quality-review.md", "test-evidence", *NO_TEST_CASES},
     # these types do not run api-test (phases/verify.md, Phase 15 skip list)
     "refactor": {"test-evidence", *NO_TEST_CASES},
@@ -158,7 +169,7 @@ SKIPS = {
     "crud-feature": set(),
     "bugfix-investigated": set(),
     # a push with no ticket has no do-ticket run, so no telemetry can exist
-    "no-ticket": {"run-telemetry.yaml", *NO_TEST_CASES, "blast-radius.md"},
+    "no-ticket": {"run-telemetry.yaml", *NO_TEST_CASES, *NO_QC_TESTS, "blast-radius.md"},
 }
 
 REGRESSION_RE = re.compile(r"Regression:\s*([\d,]+)\s+passed,\s*([\d,]+)\s+failed", re.I)
@@ -365,6 +376,147 @@ def _project() -> dict:
 def _project_path(key: str) -> str | None:
     proj = _project()
     return (proj.get("paths") or {}).get(key) or (proj.get("output_dir") if key == "output_root" else None)
+
+
+# --------------------------------------------------------------------------
+# Test as if there is no QC - do-ticket/no-manual-qc.md, _shared/po-questions-protocol.md,
+# _shared/bug-ledger-protocol.md. Each check is waived when the project still has manual QC / no PO.
+# --------------------------------------------------------------------------
+
+CASE_SOURCE_IDS = [f"CS-{i}" for i in range(1, 13)]
+CASE_SOURCE_RE = re.compile(r"\bCS-(\d{1,2})\b")
+CASE_SOURCE_VERDICT_RE = re.compile(r"^[\W_]*(covered|n/a)\b(.*)$", re.I | re.S)
+BLIND_PASS_RE = re.compile(r"^##\s+Pass\s+([12])\b", re.M | re.I)
+BLIND_ADDED_RE = re.compile(r"Missing cases added:\s*(\d+)", re.I)
+BUG_ID_RE = re.compile(r"\bBUG-\d{8}-\d+\b")
+NO_BUGS_RE = re.compile(r"No bugs found by tests on \d{4}-\d{2}-\d{2}", re.I)
+PO_DONE_STATUSES = {"posted", "merged", "none-needed"}
+PASS2_ONLY_TYPES = {"bugfix-small", "hotfix"}
+
+
+def _active_project() -> dict:
+    cfg = _yaml(PROJECTS_YAML)
+    return (cfg.get("projects") or {}).get(cfg.get("active")) or {} if cfg else {}
+
+
+def manual_qc_none() -> bool:
+    """projects.<active>.manual_qc == none. Unreadable config -> True (ask for the tests, do not wave through)."""
+    if not _yaml(PROJECTS_YAML):
+        return True
+    return str(_active_project().get("manual_qc") or "").strip().lower() == "none"
+
+
+def po_configured() -> bool:
+    po = _active_project().get("po") or {}
+    return bool(po.get("default") or po.get("per_jira_project"))
+
+
+def case_sources_answered(path: Path) -> tuple[bool, str]:
+    """`## Case sources` answers every CS-n: `covered → TC-..` (names a case) or `n/a — <3+ word reason>`."""
+    sec = [body for _, title, body in _sections(path.read_text(encoding="utf-8-sig"))
+           if title.strip().lower().startswith("case sources")]
+    if not sec:
+        return False, f"no '## Case sources' section - answer {CASE_SOURCE_IDS[0]}..{CASE_SOURCE_IDS[-1]} (do-ticket/no-manual-qc.md § A)"
+    rows: dict[str, str] = {}
+    for _, table_rows in _tables(sec[0]):
+        for row in table_rows:
+            for n in CASE_SOURCE_RE.findall(row[0] if row else ""):
+                rows[f"CS-{int(n)}"] = " ".join(c for c in row[1:] if c).strip()
+    problems = []
+    for cid in CASE_SOURCE_IDS:
+        verdict = rows.get(cid)
+        if verdict is None:
+            problems.append(f"{cid}: no row")
+            continue
+        m = CASE_SOURCE_VERDICT_RE.match(verdict)
+        if not m or PLACEHOLDER_RE.search(verdict):
+            problems.append(f"{cid}: '{verdict[:30]}' is not covered → TC-.. / n/a — <reason>")
+        elif m.group(1).lower() == "covered" and not CASE_ID_RE.search(verdict):
+            problems.append(f"{cid}: covered but names no TC-/E2E- case")
+        elif m.group(1).lower() == "n/a" and len(re.findall(r"[A-Za-z]{2,}", m.group(2))) < 3:
+            problems.append(f"{cid}: n/a needs a reason of 3+ words")
+    if problems:
+        return False, f"{len(problems)} of {len(CASE_SOURCE_IDS)} case source(s) unanswered: " + "; ".join(problems[:6])
+    na = sum(1 for c in CASE_SOURCE_IDS if rows[c].lower().lstrip(" *_`").startswith("n/a"))
+    return True, f"{len(CASE_SOURCE_IDS)} case sources answered ({len(CASE_SOURCE_IDS) - na} covered, {na} n/a)"
+
+
+def blind_cases_recorded(path: Path, ticket_type: str) -> tuple[bool, str]:
+    """test-evidence/blind-cases.md has `## Pass 1` and `## Pass 2` (Pass 2 only for small fixes),
+    each with a `Missing cases added: N` line."""
+    text = path.read_text(encoding="utf-8-sig")
+    need = ["2"] if ticket_type in PASS2_ONLY_TYPES else ["1", "2"]
+    heads = list(BLIND_PASS_RE.finditer(text))
+    found: dict[str, str] = {}
+    for i, m in enumerate(heads):
+        end = heads[i + 1].start() if i + 1 < len(heads) else len(text)
+        found[m.group(1)] = text[m.end():end]
+    problems, added = [], []
+    for n in need:
+        if n not in found:
+            problems.append(f"no '## Pass {n}'")
+            continue
+        a = BLIND_ADDED_RE.search(found[n])
+        if not a:
+            problems.append(f"Pass {n} has no 'Missing cases added: N' line")
+        else:
+            added.append(f"pass {n}: +{a.group(1)}")
+    if problems:
+        return False, "; ".join(problems) + " (do-ticket/no-manual-qc.md § B)"
+    return True, "blind tester " + ", ".join(added)
+
+
+def bug_log_filled(path: Path) -> tuple[bool, str]:
+    """bug-log.md: `No bugs found by tests on <date>.` or a table whose every row carries a BUG-YYYYMMDD-n id."""
+    text = path.read_text(encoding="utf-8-sig")
+    rows = [ln for ln in text.splitlines() if ln.lstrip().startswith("|")
+            and not re.fullmatch(r"[\s|:\-]+", ln) and "what went wrong" not in ln.lower()]
+    if not rows:
+        if NO_BUGS_RE.search(text):
+            return True, "no bugs found by tests (stated with a date)"
+        return False, "no bug rows and no 'No bugs found by tests on <date>.' line"
+    no_id = [_cells(r)[0][:30] for r in rows if not BUG_ID_RE.search(r)]
+    if no_id:
+        return False, f"{len(no_id)} bug row(s) without a ledger id BUG-YYYYMMDD-n: {no_id[:4]}"
+    escaped = sum(1 for r in rows if "escaped" in r.lower())
+    return True, f"{len(rows)} bug(s) logged with ledger ids ({escaped} escaped)"
+
+
+def _po_items(path: Path) -> tuple[dict | None, list]:
+    pc = _yaml(path).get("po_comment")
+    if not isinstance(pc, dict):
+        return None, []
+    items = pc.get("items") or []
+    return pc, [i for i in items if isinstance(i, dict)]
+
+
+def po_comment_recorded(path: Path) -> tuple[bool, str]:
+    """ticket-context.yaml po_comment.status is posted / merged / none-needed (with a reason)."""
+    pc, items = _po_items(path)
+    if pc is None:
+        return False, "no po_comment in ticket-context.yaml - run step 6d (_shared/po-questions-protocol.md)"
+    status = str(pc.get("status") or "").strip().lower()
+    if status not in PO_DONE_STATUSES:
+        return False, f"po_comment.status '{status or 'empty'}' is not one of {sorted(PO_DONE_STATUSES)}"
+    if status == "none-needed" and len(re.findall(r"[A-Za-z]{2,}", str(pc.get("reason") or ""))) < 3:
+        return False, "po_comment none-needed needs a reason of 3+ words"
+    if status in ("posted", "merged") and not pc.get("id") and not pc.get("merged_into"):
+        return False, f"po_comment {status} but has no comment id"
+    qs = sum(1 for i in items if str(i.get("group", "")).upper() == "Q")
+    return True, f"po_comment {status} ({qs} Q, {len(items) - qs} P/D)"
+
+
+def po_required_closed(path: Path) -> tuple[bool, str]:
+    """No po_comment item that is group Q, required: true and still open."""
+    pc, items = _po_items(path)
+    if pc is None:
+        return True, "no po_comment - nothing required is open"
+    open_req = [str(i.get("id")) for i in items if str(i.get("group", "")).upper() == "Q"
+                and i.get("required") and str(i.get("status") or "open").lower() == "open"]
+    if open_req:
+        return False, (f"REQUIRED PO question(s) still open: {open_req} - the owner chases the PO; "
+                       "re-read the ticket comments for an answer")
+    return True, "no open REQUIRED PO question"
 
 
 # phases/analyze.md 6c: only these types run `analyze`, so only they owe a flow-gate record.
@@ -949,6 +1101,15 @@ def main() -> int:
         if measure == "if-armed" and not gates_armed(d):
             waived.append((name, "no armed gates in ticket-context.yaml"))
             continue
+        if measure in ("case-sources", "blind-cases", "bug-log") and not manual_qc_none():
+            waived.append((name + f" ({measure})", "the active project still has manual QC (manual_qc is not none)"))
+            continue
+        if measure in ("po-comment", "po-required") and not po_configured():
+            waived.append((name + f" ({measure})", "no projects.<active>.po configured"))
+            continue
+        if measure == "po-comment" and args.ticket_type not in FLOW_GATE_TYPES:
+            waived.append((name + " (po-comment)", f"type '{args.ticket_type}' does not run analyze, so no step 6d"))
+            continue
         if measure == "flow-gate" and args.ticket_type not in FLOW_GATE_TYPES:
             waived.append((name, f"type '{args.ticket_type}' does not run analyze, so no 6c flow gate"))
             continue
@@ -989,6 +1150,19 @@ def main() -> int:
             name = name + " traps"
         elif measure == "kcheck-done":
             measured, evidence = checkpoints_logged(p, ["K4"])
+        elif measure == "case-sources":
+            measured, evidence = case_sources_answered(p)
+            name = name + " sources"
+        elif measure == "blind-cases":
+            measured, evidence = blind_cases_recorded(p, args.ticket_type)
+        elif measure == "bug-log":
+            measured, evidence = bug_log_filled(p)
+        elif measure == "po-comment":
+            measured, evidence = po_comment_recorded(p)
+            name = name + " po_comment"
+        elif measure == "po-required":
+            measured, evidence = po_required_closed(p)
+            name = name + " po-required"
         elif measure:
             measured, evidence = scope_of(p)
         else:

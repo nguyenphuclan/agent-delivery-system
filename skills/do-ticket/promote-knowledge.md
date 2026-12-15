@@ -26,7 +26,7 @@ a re-read of the ticket.
 
    | Sort | Test | Then |
    |---|---|---|
-   | `gap` — missing business knowledge | The answer would still be true for the NEXT ticket in this area (how the business or a service works), and docs + code do not hold it | It is a `knowledge_miss`. Code answers it → settle, write the doc now, drop the question. Only a human knows → ask the owner **now**, then write the doc at K2 |
+   | `gap` — missing business knowledge | The answer would still be true for the NEXT ticket in this area (how the business or a service works), and docs + code do not hold it | It is a `knowledge_miss`. Code answers it → settle, write the doc now, drop the question. Only a human knows → a **Q in the PO comment now** when a PO is configured (`_shared/po-questions-protocol.md`), shown to the owner first; else ask the owner **now**; write the doc at K2 when answered |
    | `confirm` — asking what could be found | A grep, a file read, a test run or `{project_docs}` answers it (or it is a "shall I…?" with an obvious answer) | A defect. Do not ask; settle it. If the docs had it and the run missed it → `knowledge_miss` with `docs_had_it: yes-not-found` (fix INDEX.md keywords) |
    | `decision` — the owner must choose | Intent, priority, scope or a trade-off for THIS ticket (a `Q-CHOICE`, a permission) | Normal. Ask with options. Nothing to fix in the docs |
 

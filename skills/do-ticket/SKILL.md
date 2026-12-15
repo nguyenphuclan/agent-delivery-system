@@ -53,6 +53,9 @@ matters, not the name.
 | `code-quality-review.md` | Phase 9 §A structural gate and Phase 13.5 §B diff-scoped quality review |
 | `do-ticket-patterns.md` | Code pattern registry protocol |
 | `do-ticket-update.md` | Update cycle protocol, including the replan question |
+| `no-manual-qc.md` | **When `projects.<active>.manual_qc: none`.** Test as if nobody tests after the agent (QC may still test today and may be cut): 12 case sources answered in `test-cases.md`, the blind tester (2 passes), mutants, PASS / FAIL / NOT RUN only |
+| `_shared/po-questions-protocol.md` | The PO comment (step 6d): Q (max 3, PO tagged, red REQUIRED when urgent) / P (no reply = we build it) / D (decided + why), the PO-reader check |
+| `_shared/bug-ledger-protocol.md` | Every bug our tests find and every bug found after them → one row in the project ledger, the same turn, before the fix |
 | `<skill>/strategies.yaml` | Per-skill strategy registry (implement, analyze-requirements, write-test-cases, your live-API test skill) |
 
 ---
@@ -193,6 +196,12 @@ Reading order = execution order. The numbers below are the **canonical sequence 
 - `triage` (9.7) runs after `plan` (9) — it prices the plan, so it cannot precede it — and before `unit-tests` (10), i.e. before the human spends attention on any downstream gate. It is **advisory only**: it never gates, never skips, never relaxes another phase.
 - `commit` (16) must complete before `pre-push` (17)
 - `pr-ready` (21) requires explicit user `y/n` before `gh pr create`
+
+**Test as if there is no QC — read `no-manual-qc.md` when `manual_qc: none`.** QC may still test, but act as if
+nobody tests after the agent: a case you did not run counts as a case nobody ran. Time is never a reason to drop
+a case. Every bug a test finds, and every bug someone reports after the tests (TEST, ACC, review, PROD), goes into
+the bug ledger the same turn, before the fix (`_shared/bug-ledger-protocol.md`) — also when the owner reports
+it in chat outside a phase.
 
 **Two test tracks.** Both can run; they are not the same thing.
 - **Track B — run every case in `test-cases.md`** (unit, integration where earned, API/DB, GUI, E2E). This is
@@ -429,6 +438,10 @@ Every non-trivial decision in `plan.md` carries a `mode` in `ticket-context.deci
 | `M3` | Solved together with the user over rounds | `rounds` that each carried a **new code fact** |
 
 Checked at Phase 9 exit and again at G-T0 (`phases/design.md`).
+
+Questions only the PO can answer (every durable business `gap`, and an `M2-open` the business owns) do not stop
+the run: they go into the PO comment of step 6d (`_shared/po-questions-protocol.md`), the recommended option
+is built meanwhile, and only an open **REQUIRED** Q blocks the final push / done.
 
 ---
 

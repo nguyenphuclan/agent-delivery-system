@@ -231,6 +231,16 @@ jira:
   labels: []
   issue_type: null
 
+# PO comment (step 6d, _shared/po-questions-protocol.md; checked by check_artifacts po-comment / po-required)
+po_comment:
+  status: null          # posted | merged | none-needed
+  reason: null          # none-needed only, 3+ words
+  id: null              # Jira comment id
+  merged_into: null     # the spec comment id when merged with it
+  posted_at: null
+  items: []
+  # - {id: Q4, group: Q, required: false, recommended: A, built_with: A, status: open, answer: null, answered_at: null}
+
 # Phase audit trail (set by do-ticket after each phase)
 phases_run:
   # - phase: branch

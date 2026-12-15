@@ -21,6 +21,11 @@ cases, above all the full-flow ones):
 A failure goes back to `write-test-cases`; it is a defect, not an owner question. An out-of-scope cell needs
 a decider: `[AI-decided — <reason>]` is allowed in AI-first and is listed in the S1 print for the owner.
 
+**Test as if there is no QC (`manual_qc: none`) — read `../no-manual-qc.md` now.** `test-cases.md` gets a
+`## Case sources` table answering `CS-1` … `CS-12` (`covered → TC-…` or `n/a — <reason>`). `CS-3` needs the caller
+list, so it is filled at the end of 8.7. A strategy that shrinks the list is not allowed. A missing source is a
+defect: back to the test-case step, not an owner question.
+
 **The shape `check_artifacts.py` reads** (whatever writes `test-cases.md` must produce it):
 - Each case is a heading `## TC-01 — <title>` or `## E2E-01 — <title>`. An E2E case carries the `[E2E]` tag.
   A case dropped later stays as `## TC-18 — removed in v2`.
@@ -48,6 +53,11 @@ That is the intended path for most tickets — do not manufacture surfaces to lo
 **Gate:** `plan` (9) may not be written until this artifact exists. Any count in `plan.md` absent from
 `blast-radius.md` is a defect. *"Rather than adding infrastructure"* is not a valid reason until the
 extension-point inventory is on disk **and empty**.
+
+**End of 8.7 with `manual_qc: none`:** fill `CS-3` in `test-cases.md` (one "still works" case per caller), then
+run **blind tester pass 1** (`../no-manual-qc.md` § B): a fresh subagent that never sees `test-cases.md` writes its
+own case list from the ticket, the analysis and the caller list. Add every real case it has and we lack; record it
+in `test-evidence/blind-cases.md` `## Pass 1`.
 
 **Skip:** `doc-only`, `spike`. **Lite** (touched-method counts only, no inventory): `hotfix`.
 

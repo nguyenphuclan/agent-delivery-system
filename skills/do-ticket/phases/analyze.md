@@ -393,4 +393,13 @@ do not ask), `decision` (the owner chooses for this ticket → normal). Write ea
 into the docs now. Send the `gap` questions only a human can answer to the owner **now**, in one message,
 each with a default — before test-cases and plan build on a guess. Log the K1 line. Also after a DPS resume.
 
+**Step 6d — PO comment (when `projects.<active>.po` is set).** Right after K1, follow
+`_shared/po-questions-protocol.md`: sort every point still open after K1 — the `gap`s, the decisions the business
+owns, every `[AI-decided]` a user would notice — into **Q** (only the PO can answer, max 3, red REQUIRED when
+urgent), **P** (no reply = we build it) and **D** (decided + why). Run the PO-reader check (a fresh subagent that
+sees only the ticket + the draft), show the final text, post after the dev's yes, record `po_comment` in
+`ticket-context.yaml`. Do not wait for the answer: build each Q's recommended option and go on. An open REQUIRED
+Q → say so to the owner in chat in the same turn (they chase the PO). No Q and no P → no comment; write
+`po_comment: {status: none-needed, reason}`.
+
 **Resume from `phase: awaiting_dps`:** when user invokes `do-ticket <TICKET_ID> --from-dps=<session>`, Phase 0 detects the flag, loads findings (including new flow_map + gaps + decisions), advances state to `phase: analyze` (marked complete), proceeds to Phase 7. The plan phase reads `ctx.flow_findings.*` as primary input alongside `requirements-analysis.md`.

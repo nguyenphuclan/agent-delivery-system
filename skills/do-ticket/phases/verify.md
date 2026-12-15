@@ -109,7 +109,9 @@ the live-API test skill, DB checks read-only. Make the data the case needs throu
 - `PARTIAL — <shortcut>` — the check matched, but a shortcut was used: API instead of GUI, recalc instead of
   create, an existing record instead of a new one, a rule that matches no record. **PARTIAL is never PASS**, even
   when each shortcut looks valid for its own AC.
-- `FAIL` — the check did not match → FM-SILENT-API-BUG → back to `implement`.
+- `FAIL` — the check did not match → FM-SILENT-API-BUG → back to `implement`. **A FAIL caused by product code
+  is a bug: write its row in the bug ledger and `test-evidence/bug-log.md` first, then fix**
+  (`_shared/bug-ledger-protocol.md`). Test data or setup only → no row.
 - `SKIP — <reason> — approved by <owner>, <date>` — only with the owner's words. An entry the case marks
   `Entry not possible` still needs this approval.
 

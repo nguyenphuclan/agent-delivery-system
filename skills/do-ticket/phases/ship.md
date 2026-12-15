@@ -83,6 +83,12 @@ Each review round is a session boundary (S3 in the router § Sessions): the next
   result. PROJ-11685: a TEST rule was made to match no record, so the rule-driven result was never seen on TEST.
   The `done` gate above checks this: it blocks until every E2E case has a `local` AND a `test` row that is
   PASS or an approved SKIP (the latest row per case and env decides; a later PARTIAL undoes an earlier PASS).
+- **Bug log (`manual_qc: none`).** The `done` gate reads `test-evidence/bug-log.md`: one row per bug found by our
+  tests or reported after them, each with its ledger id, or `No bugs found by tests on <date>.` A bug reported on
+  TEST / ACC after handover is an **escaped** row (`_shared/bug-ledger-protocol.md`): missing case first (red,
+  then green), then the lesson.
+- **PO answers.** Read the comments newer than `po_comment.posted_at` once more. An open **REQUIRED** Q blocks
+  `done`; other open items are listed in the summary with what was built in their place.
 - **Knowledge checkpoint K4 (catch-up):** misses found after commit — CI, review, QC — are logged to
   `knowledge_misses[]` like any other and promoted now (`promote-knowledge.md`). The `done` gate blocks on
   an unpromoted entry or a missing K4 line. The summary then prints one block:
