@@ -53,6 +53,7 @@ matters, not the name.
 | `code-quality-review.md` | Phase 9 §A structural gate and Phase 13.5 §B diff-scoped quality review |
 | `do-ticket-patterns.md` | Code pattern registry protocol |
 | `do-ticket-update.md` | Update cycle protocol, including the replan question |
+| `model-routing.md` | Which model and effort for each part: design session Opus xhigh, build/verify Opus high, `fable` subagents for a stuck debug and blind pass 2, `sonnet` / `haiku` for reading-heavy side jobs. Named in every SESSION END print; recorded in telemetry |
 | `no-manual-qc.md` | **When `projects.<active>.manual_qc: none`.** Test as if nobody tests after the agent (QC may still test today and may be cut): 12 case sources answered in `test-cases.md`, the blind tester (2 passes), mutants, PASS / FAIL / NOT RUN only |
 | `_shared/po-questions-protocol.md` | The PO comment (step 6d): Q (max 3, PO tagged, red REQUIRED when urgent) / P (no reply = we build it) / D (decided + why), the PO-reader check |
 | `_shared/bug-ledger-protocol.md` | Every bug our tests find and every bug found after them → one row in the project ledger, the same turn, before the fix |
@@ -346,7 +347,8 @@ measured at a 555–573k median. Tune it from your own runs.
    - Open choice: <question> — options <a / b>, recommended <x>
    (none) when the list is empty.
 
-   Open a NEW session in <the folder this session runs in> and paste:
+   Open a NEW session in <the folder this session runs in>, model <model · effort for the next part, from
+   model-routing.md — e.g. "Opus 5.5 · high" for build>, and paste:
    /do-ticket <TICKET_ID>
    To change a decision, add it after the command, e.g.  /do-ticket <TICKET_ID> D3: use option b
    ```

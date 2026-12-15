@@ -37,7 +37,8 @@ schema_version: 1
 started_at: <ISO>          # approximate is fine — the date is what matters
 ended_at: <ISO>
 phases:                     # one line per phase that RAN; timings optional
-  - {name: <phase>, outcome: success|blocked|skipped|aborted, iterations: <n>}
+  - {name: <phase>, outcome: success|blocked|skipped|aborted, iterations: <n>, model: <opus|sonnet|fable|haiku>, effort: <low..max>}
+subagents: []               # [{job: <blind-pass-2|stuck-debug|render|po-reader|...>, model, effort}] - model-routing.md
 failure_modes_hit: []       # [] is a real, useful value — say it, don't omit it
 gates_triggered: []
 unknown_failures: []        # THE highest-value field: feeds new FM-XX proposals

@@ -57,7 +57,7 @@ When a comment holds a REQUIRED Q, tell the owner in chat in the same turn, in o
 
 ## 3. The PO-reader check (the "discussion") — before the dev sees the draft
 
-Spawn ONE fresh subagent (Agent tool, `general-purpose`). It is the PO. Give it ONLY what the PO has: the
+Spawn ONE fresh subagent (Agent tool, `general-purpose`, model `sonnet` — `do-ticket/model-routing.md`). It is the PO. Give it ONLY what the PO has: the
 ticket summary + description + the draft comment. **No code, no analysis files, no chat history.**
 Prompt shape:
 

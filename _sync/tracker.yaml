@@ -115,6 +115,12 @@ skills:
       - skills/do-ticket/triage-scoring.md
     last_synced_commit: e42fff8
     last_synced_at: 2026-11-13
+    sync_2026_12_15c:
+      synced: >
+        PARTIAL (from b03e768): NEW model-routing.md (model + effort per part of a ticket; company names,
+        the subscription note and the org-skill row removed); start.md model check, SESSION END names the
+        next model, build.md stuck-debug fable subagent, blind pass 2 on fable, PO reader on sonnet,
+        telemetry model / effort / subagents[].
     sync_2026_12_15:
       synced: >
         PARTIAL (last_synced_commit NOT advanced: older hunks since e42fff8 are still unsynced). From

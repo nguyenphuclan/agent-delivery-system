@@ -7,6 +7,11 @@ A bare file name here (`ticket-types.md`, `do-ticket-update.md`, …) is a do-ti
 
 ## Phase 0 — Load state + context
 
+**Model check (first line of every session).** Read `../model-routing.md`: name the model and effort the map wants
+for the part this session runs (design → Opus 5.5 · xhigh; build / verify → Opus 5.5 · high). If the session runs
+on something else, say so in one line and go on — never change the running session's model or effort (it drops
+the cache). Write the session's real model and effort on each telemetry phase entry.
+
 1. Read `ticket-state.yaml`. Read `ticket-context.yaml` (if exists). Read `{ticket_dir}/RESUME.md` (if exists) —
    it is the handoff a session boundary wrote: its **Left running or moved** items are true right now (undo or
    reuse them before any build or test), and its **Decided in chat** items are settled — do not ask them again.

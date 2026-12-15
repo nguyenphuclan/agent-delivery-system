@@ -22,6 +22,9 @@ A bare file name here (`blast-radius.md`, `triage-scoring.md`, …) is a do-tick
   exact thing the contract exists to make safe.
 - Strategy from `implement/strategies.yaml`. Default `tdd-strict` for crud-feature.
 - DB migration → G3 pause for manual migration.
+- **Same test red twice for one cause → a `fable` · `high` subagent finds the cause** (`../model-routing.md`):
+  give it the failing test, its output, the diff and the plan step; it returns the cause and the evidence only;
+  this session fixes. Before the third try, not after.
 - 3 same-root failures → FM-3X-SAME-ROOT (auto-pivot before G8).
 - Re-plan escape: if implement signals "REPLAN NEEDED" → **answer the replan question first**
   (`do-ticket-update.md` → *"The replan question"*): is this a DECISION, or FOLLOWING the existing code?

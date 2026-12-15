@@ -56,7 +56,8 @@ plan, or this chat — a tester who reads our list only checks our list.
 - **Pass 1 — end of 8.7.** A fresh subagent. Give it: the ticket text + all comments, `requirements-analysis.md`,
   the `blast-radius.md` caller list, and the "Case sources" table above (ids + sources only). Ask it to write
   the test cases it would run, as one-line titles with the source id.
-- **Pass 2 — after Phase 13 (`completeness-audit`), before 13.5.** Give it: the ticket text + the full diff
+- **Pass 2 — after Phase 13 (`completeness-audit`), before 13.5.** Run it on **`fable` · `high`**
+  (`model-routing.md`): another model has other blind spots. Give it: the ticket text + the full diff
   (`git diff <base>...HEAD` per repo). Ask: which branches, conditions, error paths and data shapes in this
   diff would you test? Which change could break something the ticket does not mention?
 
