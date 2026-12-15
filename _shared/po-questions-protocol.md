@@ -79,6 +79,7 @@ mark. Mentions: `projects.<active>.po.per_jira_project[<jira project>]`, else `p
 
 ```
 @<PO> — <N> question(s) on <KEY> before we finish it. Please reply in a comment, e.g. "Q4: A".
+⛔ Blocking: please answer Q4 first — we cannot finish this ticket without it.      ← the ONE red line
 
 Questions for the PO
 Q4. REQUIRED  <question>
@@ -94,16 +95,34 @@ Decided by the agent — for your information
 D1. <decision> — <reason: the system already does X / the ticket says Y / users cannot see it>.
 ```
 
-- **REQUIRED in red**: an ADF text node `"REQUIRED"` with marks `strong` + `textColor` `#de350b`, placed
-  before the question text. Nothing else in the comment is red.
-- A group with no items is left out. No Q and no P → do not tag anyone; post the D list only if the owner
-  wants it (it can ride on the spec comment instead).
+- **The red line**: when the comment holds a REQUIRED Q, the line right under the mention line is **one**
+  sentence in red bold — Jira's "Bold red" `#bf2600` (HTML body: `<span style="color: #bf2600"><strong>…</strong></span>`;
+  ADF: `strong` + `textColor`) — that names every REQUIRED Q and what waits on it: *"⛔ Blocking: please answer Q4
+  first — we cannot finish this ticket without it."* It is the first thing the PO reads, so a busy PO answers the
+  blocking one even if they read nothing else. No REQUIRED Q → no red line.
+- **REQUIRED in red**: also an ADF text node `"REQUIRED"` (same marks) before each blocking question's text, so
+  the PO finds it in the list. The red line and these markers are the only red in the comment.
+- A group with no items is left out.
+- **No Q → no comment of its own.** P and D go into `spec.md` instead and reach the ticket with the spec comment
+  (§ 5). Only a comment that needs the PO's answer tags the PO.
 - No positive summary, no account of how we searched, no file paths.
 
 ## 5. Merge with the spec comment, or post on its own
 
 If your flow also posts a spec comment on the ticket (a pointer to the published spec), and a spec review
 produces business findings, sort those findings into Q / P / D like any other open point.
+
+**First, does the block hold a Q?**
+
+| The block has | Do | Tag the PO? |
+|---|---|---|
+| **At least one Q** | A comment of its own **now**, after analyze — the blocking questions come first. Its P and D ride in the same comment | **Yes** |
+| **No Q — only P and / or D** | **No comment now.** Write each P into `spec.md` `## Clarifications` as `P1 (proposal — PO may object): <what we build> — <why>`, each D the same way (or under Assumptions). When the spec comment is posted, it carries one line: *"Proposals in the spec: P1, P2 — reply here if you disagree."* Record `po_comment.status: in-spec` | **No** |
+| Nothing at all | Nothing to write; `po_comment.status: none-needed` with the reason | — |
+
+A P that the PO would surely want to see **before** the build is a Q by § 1's test — treat it as one.
+
+Then, for a block that holds a Q:
 
 | Situation | Do |
 |---|---|
@@ -116,7 +135,7 @@ produces business findings, sort those findings into Q / P / D like any other op
 - **The dev approves the post.** Show the exact text in chat (after the PO-reader check), post after the
   dev's yes. A Jira write is outward-facing; AI-first does not change that. When nobody is at the machine, write it to
   a local questions file instead and post nothing.
-- Record in `ticket-context.yaml` → `po_comment: {id, posted_at, merged_into, items: [{id, group, required,
+- Record in `ticket-context.yaml` → `po_comment: {status: posted | merged | in-spec | none-needed, id, posted_at, merged_into, items: [{id, group, required,
   recommended, built_with, status: open|answered|dropped, answer, answered_at}]}` and the same list in
   `{ticket_dir}/po-questions.md`.
 - **Read answers** at every resume (`do-ticket` Phase 0) and before `commit` (16) and `pr-ready` (21): read

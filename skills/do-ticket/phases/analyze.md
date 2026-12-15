@@ -399,7 +399,8 @@ owns, every `[AI-decided]` a user would notice — into **Q** (only the PO can a
 urgent), **P** (no reply = we build it) and **D** (decided + why). Run the PO-reader check (a fresh subagent that
 sees only the ticket + the draft), show the final text, post after the dev's yes, record `po_comment` in
 `ticket-context.yaml`. Do not wait for the answer: build each Q's recommended option and go on. An open REQUIRED
-Q → say so to the owner in chat in the same turn (they chase the PO). No Q and no P → no comment; write
-`po_comment: {status: none-needed, reason}`.
+Q → say so to the owner in chat in the same turn (they chase the PO). **No Q → no comment now:** P and D go
+into `spec.md` `## Clarifications` and reach the ticket with the spec comment, without a tag; write
+`po_comment: {status: in-spec, items: [...]}`. Nothing at all → `po_comment: {status: none-needed, reason}`.
 
 **Resume from `phase: awaiting_dps`:** when user invokes `do-ticket <TICKET_ID> --from-dps=<session>`, Phase 0 detects the flag, loads findings (including new flow_map + gaps + decisions), advances state to `phase: analyze` (marked complete), proceeds to Phase 7. The plan phase reads `ctx.flow_findings.*` as primary input alongside `requirements-analysis.md`.

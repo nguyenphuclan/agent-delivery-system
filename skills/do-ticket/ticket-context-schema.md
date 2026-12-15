@@ -233,7 +233,7 @@ jira:
 
 # PO comment (step 6d, _shared/po-questions-protocol.md; checked by check_artifacts po-comment / po-required)
 po_comment:
-  status: null          # posted | merged | none-needed
+  status: null          # posted | merged | in-spec (no Q: P / D written in spec.md) | none-needed
   reason: null          # none-needed only, 3+ words
   id: null              # Jira comment id
   merged_into: null     # the spec comment id when merged with it

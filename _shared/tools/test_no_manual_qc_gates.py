@@ -130,6 +130,20 @@ class PoCommentTests(unittest.TestCase):
         self.assertTrue(ca.po_comment_recorded(_ctx(good))[0])
         self.assertFalse(ca.po_comment_recorded(_ctx(bad))[0])
 
+    def test_in_spec_with_proposals_passes(self):
+        ok, ev = ca.po_comment_recorded(_ctx("po_comment:\n  status: in-spec\n  items:\n"
+                                             "    - {id: P1, group: P, status: open}\n"))
+        self.assertTrue(ok, ev)
+
+    def test_in_spec_with_a_question_blocks(self):
+        ok, ev = ca.po_comment_recorded(_ctx("po_comment:\n  status: in-spec\n  items:\n"
+                                             "    - {id: Q4, group: Q, status: open}\n"))
+        self.assertFalse(ok)
+        self.assertIn("own tagged comment", ev)
+
+    def test_in_spec_with_no_items_blocks(self):
+        self.assertFalse(ca.po_comment_recorded(_ctx("po_comment: {status: in-spec, items: []}\n"))[0])
+
     def test_open_required_question_blocks(self):
         ok, ev = ca.po_required_closed(_ctx(self.POSTED))
         self.assertFalse(ok)

@@ -119,7 +119,7 @@ REQUIRED = {
         # Test as if there is no QC (projects.<active>.manual_qc: none) - do-ticket/no-manual-qc.md.
         ("test-cases.md", "no-manual-qc § A: '## Case sources' answers CS-1..CS-12", "case-sources"),
         ("test-evidence/blind-cases.md", "no-manual-qc § B: blind tester Pass 1 + Pass 2, each with 'Missing cases added:'", "blind-cases"),
-        ("ticket-context.yaml", "step 6d: po_comment on record - posted, merged into the spec comment, or none-needed", "po-comment"),
+        ("ticket-context.yaml", "step 6d: po_comment on record - posted, merged, in-spec (no Q: P / D go in spec.md), or none-needed", "po-comment"),
     ],
     "pre-push": [
         ("code-quality-review.md", "the quality review push-code asks for", True),
@@ -390,7 +390,7 @@ BLIND_PASS_RE = re.compile(r"^##\s+Pass\s+([12])\b", re.M | re.I)
 BLIND_ADDED_RE = re.compile(r"Missing cases added:\s*(\d+)", re.I)
 BUG_ID_RE = re.compile(r"\bBUG-\d{8}-\d+\b")
 NO_BUGS_RE = re.compile(r"No bugs found by tests on \d{4}-\d{2}-\d{2}", re.I)
-PO_DONE_STATUSES = {"posted", "merged", "none-needed"}
+PO_DONE_STATUSES = {"posted", "merged", "in-spec", "none-needed"}
 PASS2_ONLY_TYPES = {"bugfix-small", "hotfix"}
 
 
@@ -502,6 +502,12 @@ def po_comment_recorded(path: Path) -> tuple[bool, str]:
         return False, "po_comment none-needed needs a reason of 3+ words"
     if status in ("posted", "merged") and not pc.get("id") and not pc.get("merged_into"):
         return False, f"po_comment {status} but has no comment id"
+    if status == "in-spec":
+        groups = {str(i.get("group", "")).upper() for i in items}
+        if "Q" in groups:
+            return False, "po_comment in-spec holds a Q - a question for the PO needs its own tagged comment now"
+        if not items:
+            return False, "po_comment in-spec lists no P / D items - use none-needed with a reason instead"
     qs = sum(1 for i in items if str(i.get("group", "")).upper() == "Q")
     return True, f"po_comment {status} ({qs} Q, {len(items) - qs} P/D)"
 

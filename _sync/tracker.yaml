@@ -66,6 +66,12 @@ skills:
       - _shared/comment-protocol.md
     last_synced_commit: e42fff8
     last_synced_at: 2026-11-13
+    sync_2026_12_15b:
+      synced: >
+        PARTIAL (from 878b7a3 + the red-colour fix): PO protocol - no Q means no comment of its own (P / D go
+        in spec.md, status in-spec) and one red bold line for blocking questions (#bf2600, Jira palette);
+        po-comment gate accepts in-spec (+3 tests); NEW tools trial_metrics.py + test_trial_metrics.py
+        (session-log metrics, generic). Not mirrored: org-skill-trial.md (org-skill bridge class).
     sync_2026_12_15:
       synced: >
         PARTIAL (from bd35820): NEW po-questions-protocol.md and bug-ledger-protocol.md (people, boards
