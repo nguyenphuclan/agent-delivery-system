@@ -13,3 +13,5 @@ Thumbs.db
 .claude/
 observations.md
 *-workspace/
+__pycache__/
+*.pyc
