@@ -81,11 +81,11 @@ _MATRIX = ("test-cases.md", "G-MATRIX: '## Variant matrix' with no empty cell + 
            "(do-ticket phases/design.md Phase 8)", "matrix")
 E2E_LOCAL = [
     _MATRIX,
-    (E2E_RESULTS, "G-E2E: every E2E case PASS or owner-approved SKIP on local (do-ticket 15.1)", "e2e-local"),
+    (E2E_RESULTS, "G-E2E: every E2E case PASS / owner-approved SKIP / approved PARTIAL on local, or none with e2e_env test-only (do-ticket 15.1)", "e2e-local"),
 ]
 E2E_DONE = [
     _MATRIX,
-    (E2E_RESULTS, "G-E2E: every E2E case PASS or owner-approved SKIP on local AND test (do-ticket 15.1 / 23)", "e2e-done"),
+    (E2E_RESULTS, "G-E2E: every E2E case on local AND test, or a test PASS alone with e2e_env test-only (do-ticket 15.1 / 23)", "e2e-done"),
 ]
 # Track B: every case in test-cases.md is RUN, not only the ACs. PROJ-11685: [API] cases were tied
 # to no run, [GUI] cases ran nowhere, nothing mapped TC -> run -> result.
@@ -580,6 +580,10 @@ DASH = r"(?:—|–|--|\s-\s)"
 OUT_OF_SCOPE_RE = re.compile(r"^out[\s-]of[\s-]scope\s*:\s*(\S.*?)\s*" + DASH + r"\s*(\S.*)$", re.I)
 NA_RE = re.compile(r"^n/a\s*:\s*\S", re.I)
 SKIP_APPROVED_RE = re.compile(r"^SKIP\s*" + DASH + r"\s*(\S.*?)\s*" + DASH + r"\s*approved\s+by\s+(\S.*)$", re.I)
+# PROJ-11687 + PROJ-11688: a leg that only exists on TEST (a 3rd-party leg, an external partner system) can never
+# be PASS locally, and the gate was pushed past twice. `PARTIAL — <missing leg> — approved by <owner>, <date>`
+# passes on `local` only; that case's `test` row must then be a real PASS before `done` (no SKIP there).
+PARTIAL_APPROVED_RE = re.compile(r"^PARTIAL\s*" + DASH + r"\s*(\S.*?)\s*" + DASH + r"\s*approved\s+by\s+(\S.*)$", re.I)
 BACKTICK_RE = re.compile(r"`([^`]+)`")
 
 
@@ -701,8 +705,8 @@ def matrix_and_track(path: Path) -> tuple[bool, str]:
     return True, f"matrix {len(rows)} row(s) × {len(header) - 1} col(s), 0 empty; {len(cases)} E2E case(s)"
 
 
-def _result_state(result: str) -> tuple[str, str]:
-    """('ok' | 'block', label) for one Result cell."""
+def _result_state(result: str, env: str = "") -> tuple[str, str]:
+    """('ok' | 'block', label) for one Result cell. An owner-approved PARTIAL passes on `local` only."""
     r = result.strip().strip("*_").strip()
     m = RESULT_HEAD_RE.match(r)
     head = m.group(1).upper() if m else ""
@@ -713,14 +717,51 @@ def _result_state(result: str) -> tuple[str, str]:
         if m and not PLACEHOLDER_RE.search(m.group(1)) and not PLACEHOLDER_RE.search(m.group(2)):
             return "ok", "SKIP (approved)"
         return "block", "SKIP without '— <reason> — approved by <owner>'"
-    if head in ("PARTIAL", "FAIL"):
+    if head == "PARTIAL":
+        m = PARTIAL_APPROVED_RE.match(r)
+        if m and not PLACEHOLDER_RE.search(m.group(1)) and not PLACEHOLDER_RE.search(m.group(2)):
+            if env == "test":
+                return "block", "PARTIAL on test (the missing leg must run here: PASS only)"
+            return "ok", "PARTIAL (approved)"
+        return "block", "PARTIAL"
+    if head == "FAIL":
         return "block", head
     return "block", f"unknown result '{r[:30] or 'empty'}'"
 
 
-def e2e_results(path: Path, envs: tuple[str, ...]) -> tuple[bool, str]:
+# e2e_env (do-ticket design.md, Phase 9): where the E2E track runs, decided once at plan time.
+# `local+test` (default) or `test-only`. test-only holds only when every criterion is answered `yes — <evidence>`
+# and the owner said yes once. Then `pr-ready` needs no local E2E row, and `done` needs a TEST PASS per case.
+E2E_ENV_CRITERIA = ("no_new_cross_service_hop", "no_fe_change", "no_migration", "no_config_change",
+                    "real_db_it_red_first", "local_gui_blocked")
+YES_EVIDENCE_RE = re.compile(r"^yes\s*" + DASH + r"\s*\S+(?:\s+\S+){2,}", re.I)
+
+
+def e2e_env(d: Path) -> tuple[str, str]:
+    """('local+test' | 'test-only', note). A test-only that is not fully answered and approved reads as
+    local+test, and the note says why, so the gate names the gap instead of passing."""
+    e = _yaml(d / "ticket-context.yaml").get("e2e_env")
+    if not isinstance(e, dict) or str(e.get("value") or "").strip().lower() != "test-only":
+        return "local+test", "e2e_env local+test (default)"
+    gaps = []
+    if len(str(e.get("reason") or "").split()) < 4:
+        gaps.append("no reason")
+    crit = e.get("criteria") if isinstance(e.get("criteria"), dict) else {}
+    gaps += [f"{k} not 'yes — <evidence>'" for k in E2E_ENV_CRITERIA if not YES_EVIDENCE_RE.match(str(crit.get(k) or "").strip())]
+    by, at = str(e.get("approved_by") or "").strip(), str(e.get("approved_at") or "").strip()
+    if not by or not at or PLACEHOLDER_RE.search(by):
+        gaps.append("no owner yes (approved_by + approved_at)")
+    if gaps:
+        return "local+test", "e2e_env test-only IGNORED: " + "; ".join(gaps)
+    return "test-only", f"e2e_env test-only, approved by {by} {at}"
+
+
+def e2e_results(path: Path, envs: tuple[str, ...], test_pass_only: bool = False) -> tuple[bool, str]:
     """G-E2E: for every E2E case in test-cases.md, the LATEST row per env decides. Each env in `envs` needs a
-    row that is PASS or an owner-approved SKIP; any env's latest PARTIAL / FAIL blocks at every stage."""
+    row that is PASS or an owner-approved SKIP; any env's latest PARTIAL / FAIL blocks at every stage.
+    An approved PARTIAL counts on `local` only, and makes that case's `test` row PASS-only. `test_pass_only`
+    (e2e_env test-only) makes every `test` row PASS-only. `envs` may be empty (test-only before deploy): then
+    only a latest FAIL / PARTIAL row that exists blocks."""
     tc = path.parents[2] / "test-cases.md"
     cases = e2e_cases(tc.read_text(encoding="utf-8", errors="replace")) if tc.is_file() else set()
     if not cases:
@@ -741,9 +782,9 @@ def e2e_results(path: Path, envs: tuple[str, ...]) -> tuple[bool, str]:
             env = r[ei].strip("` *").lower()
             if not m or not env:
                 continue
-            state, label = _result_state(r[ri])
+            state, label = _result_state(r[ri], env)
             gaps = []
-            if label == "PASS":
+            if label in ("PASS", "PARTIAL (approved)"):
                 if pi is None or not r[pi].strip() or PLACEHOLDER_RE.search(r[pi].strip()):
                     gaps.append("no entry points named")
                 if vi is None or not r[vi].strip():
@@ -754,22 +795,28 @@ def e2e_results(path: Path, envs: tuple[str, ...]) -> tuple[bool, str]:
                         if not any((b / ref).exists() for b in (base, path.parent, path.parents[2])):
                             gaps.append(f"evidence `{ref}` not on disk")
             latest[(m.group(0), env)] = (state, label, gaps)
-    if not latest:
+    if not latest and envs:
         return False, "no table with Case | Env | Result columns and a case row"
     problems = []
     for (case, env), (state, label, gaps) in sorted(latest.items()):
         if case in cases and state == "block":
             problems.append(f"{case}@{env}: {label}")
         elif case in cases and gaps:
-            problems.append(f"{case}@{env}: PASS but {', '.join(gaps)}")
+            problems.append(f"{case}@{env}: {label} but {', '.join(gaps)}")
     for case in sorted(cases):
         for env in envs:
             if (case, env) not in latest:
                 problems.append(f"{case}@{env}: no row")
+        if "test" in envs and (case, "test") in latest:
+            local_partial = latest.get((case, "local"), ("", "", []))[1] == "PARTIAL (approved)"
+            if (test_pass_only or local_partial) and latest[(case, "test")][1] == "SKIP (approved)":
+                why = "e2e_env test-only" if test_pass_only else "local is an approved PARTIAL"
+                problems.append(f"{case}@test: SKIP not allowed ({why}): the TEST run is the only full run")
     if problems:
         return False, f"{len(problems)} E2E gap(s): " + "; ".join(problems[:5])
     extra = sorted({c for c, _e in latest} - cases)
-    return True, (f"{len(cases)} E2E case(s) PASS/approved SKIP on {'+'.join(envs)}"
+    where = "+".join(envs) if envs else "no env yet (test-only: TEST rows due before done)"
+    return True, (f"{len(cases)} E2E case(s) PASS/approved SKIP/PARTIAL on {where}"
                   + (f"; rows for unknown case(s) {extra[:4]}" if extra else ""))
 
 
@@ -867,9 +914,9 @@ def tc_results(path: Path, check_stale: bool = False) -> tuple[bool, str]:
             env = r[ei].strip("` *").lower()
             if not m or not env:
                 continue
-            state, label = _result_state(r[ri])
+            state, label = _result_state(r[ri], env)
             gaps = []
-            if label == "PASS":
+            if label in ("PASS", "PARTIAL (approved)"):
                 how = r[hi].strip()
                 if not how or PLACEHOLDER_RE.search(how):
                     gaps.append("no 'How it ran'")
@@ -892,7 +939,7 @@ def tc_results(path: Path, check_stale: bool = False) -> tuple[bool, str]:
         if state == "block" and case in cases:
             problems.append(f"{case}@{env}: {label}")
         elif gaps and case in cases:
-            problems.append(f"{case}@{env}: PASS but {', '.join(gaps)}")
+            problems.append(f"{case}@{env}: {label} but {', '.join(gaps)}")
     ran = {c for c, _e in latest}
     problems += [f"{c}: no row" for c in sorted(cases - ran)]
     if problems:
@@ -1096,6 +1143,7 @@ def main() -> int:
 
     skipped = SKIPS.get(args.ticket_type, set())
     missing, hollow, ok, waived = [], [], [], []
+    e2e_mode, e2e_note = e2e_env(d)
 
     for name, why, measure in REQUIRED[args.gate]:
         if name in skipped:
@@ -1115,6 +1163,9 @@ def main() -> int:
             continue
         if measure == "po-comment" and args.ticket_type not in FLOW_GATE_TYPES:
             waived.append((name + " (po-comment)", f"type '{args.ticket_type}' does not run analyze, so no step 6d"))
+            continue
+        if measure == "e2e-local" and e2e_mode == "test-only" and not (d / name).exists():
+            waived.append((name, f"{e2e_note}: no local E2E row needed; done needs a TEST PASS per case"))
             continue
         if measure == "flow-gate" and args.ticket_type not in FLOW_GATE_TYPES:
             waived.append((name, f"type '{args.ticket_type}' does not run analyze, so no 6c flow gate"))
@@ -1146,9 +1197,12 @@ def main() -> int:
         elif measure == "matrix":
             measured, evidence = matrix_and_track(p)
         elif measure == "e2e-local":
-            measured, evidence = e2e_results(p, ("local",))
+            measured, evidence = e2e_results(p, () if e2e_mode == "test-only" else ("local",))
+            evidence = f"{evidence} [{e2e_note}]"
         elif measure == "e2e-done":
-            measured, evidence = e2e_results(p, ("local", "test"))
+            test_only = e2e_mode == "test-only"
+            measured, evidence = e2e_results(p, ("test",) if test_only else ("local", "test"), test_pass_only=test_only)
+            evidence = f"{evidence} [{e2e_note}]"
         elif measure == "tc-results":
             measured, evidence = tc_results(p, check_stale=args.gate in STALE_GATES)
         elif isinstance(measure, str) and measure.startswith("traps-"):

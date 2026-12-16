@@ -705,6 +705,112 @@ class TCGateTests(unittest.TestCase):
             self.assertIn(f"waived   {self.RESULTS}", out, t)
 
 
+PARTIAL_OK = "PARTIAL — partner leg exists on TEST only — approved by Sam, 2026-12-08"
+E2E_ENV_OK = ("e2e_env:\n  value: test-only\n  reason: backend only change, partner leg lives on TEST\n"
+              "  approved_by: Sam\n  approved_at: 2026-12-16\n  criteria:\n"
+              + "".join(f"    {k}: yes — {k} checked in the diff\n" for k in check_artifacts.E2E_ENV_CRITERIA))
+
+
+class E2EPartialAndEnvTests(unittest.TestCase):
+    """PROJ-11687 / PROJ-11688: a leg that exists on TEST only can never PASS locally. An approved PARTIAL
+    passes on local and makes the TEST row PASS-only. e2e_env test-only drops the local row once the
+    owner said yes and every criterion holds."""
+    run_gate = PreCommitGateTests.run_gate
+    DEFAULT_PROJECTS = PreCommitGateTests.DEFAULT_PROJECTS
+    RESULTS = "test-evidence/e2e/e2e-results.md"
+
+    def results(self, rows: str, ctx: str = "") -> Path:
+        """Write test-cases.md + results (+ ticket-context.yaml) to a temp ticket dir; return the dir."""
+        d = Path(tempfile.mkdtemp(prefix="e2e-env-"))
+        self.addCleanup(shutil.rmtree, d, True)
+        for rel, text in dict(E2E_DONE_OK, **{self.RESULTS: E2E_HEAD + rows}).items():
+            p = d / rel
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(text, encoding="utf-8")
+        if ctx:
+            (d / "ticket-context.yaml").write_text(ctx, encoding="utf-8")
+        return d
+
+    def local_partial(self) -> str:
+        return E2E_LOCAL_OK.replace("| PASS | `e2e/E2E-02-local/` |", f"| {PARTIAL_OK} | `e2e/E2E-02-local/` |")
+
+    def test_approved_partial_passes_on_local(self):
+        code, out = self.run_gate(dict(E2E_OK, **{self.RESULTS: E2E_HEAD + self.local_partial()}), gate="e2e")
+        self.assertEqual(code, 0, out)
+
+    def test_partial_without_approver_still_blocks(self):
+        rows = E2E_LOCAL_OK.replace("| PASS | `e2e/E2E-02-local/` |", "| PARTIAL — partner leg on TEST only | `e2e/E2E-02-local/` |")
+        code, out = self.run_gate(dict(E2E_OK, **{self.RESULTS: E2E_HEAD + rows}), gate="e2e")
+        self.assertEqual(code, 2, out)
+        self.assertIn("E2E-02@local: PARTIAL", out)
+
+    def test_approved_partial_needs_entry_points_and_evidence(self):
+        rows = self.local_partial().replace(f"| admin GUI → create form → DB | {PARTIAL_OK} |", f"|  | {PARTIAL_OK} |")
+        code, out = self.run_gate(dict(E2E_OK, **{self.RESULTS: E2E_HEAD + rows}), gate="e2e")
+        self.assertEqual(code, 2, out)
+        self.assertIn("PARTIAL (approved) but no entry points named", out)
+
+    def test_partial_on_test_blocks(self):
+        state, label = check_artifacts._result_state(PARTIAL_OK, "test")
+        self.assertEqual(state, "block", label)
+        self.assertEqual(check_artifacts._result_state(PARTIAL_OK, "local")[0], "ok")
+
+    def test_local_partial_makes_test_skip_block_at_done(self):
+        d = self.results(self.local_partial() + E2E_TEST_OK)
+        ok, ev = check_artifacts.e2e_results(d / self.RESULTS, ("local", "test"))
+        self.assertFalse(ok, ev)
+        self.assertIn("E2E-02@test: SKIP not allowed (local is an approved PARTIAL)", ev)
+        test_pass = E2E_TEST_OK.replace("| — | SKIP — not deployed this sprint — approved by Sam, 2026-11-11 | — |",
+                                        "| admin GUI → partner → DB | PASS | `e2e/E2E-01-test/` |")
+        d = self.results(self.local_partial() + test_pass)
+        ok, ev = check_artifacts.e2e_results(d / self.RESULTS, ("local", "test"))
+        self.assertTrue(ok, ev)
+
+    def test_e2e_env_default_and_approved(self):
+        d = self.results(E2E_LOCAL_OK)
+        self.assertEqual(check_artifacts.e2e_env(d)[0], "local+test")
+        d = self.results(E2E_LOCAL_OK, ctx=E2E_ENV_OK)
+        self.assertEqual(check_artifacts.e2e_env(d)[0], "test-only")
+
+    def test_e2e_env_test_only_with_a_gap_is_ignored(self):
+        for bad, why in ((E2E_ENV_OK.replace("  approved_by: Sam\n", ""), "no owner yes"),
+                         (E2E_ENV_OK.replace("no_migration: yes — no_migration checked in the diff",
+                                             "no_migration: yes"), "no_migration not"),
+                         (E2E_ENV_OK.replace("backend only change, partner leg lives on TEST", "short"), "no reason")):
+            mode, note = check_artifacts.e2e_env(self.results(E2E_LOCAL_OK, ctx=bad))
+            self.assertEqual(mode, "local+test", note)
+            self.assertIn("IGNORED", note)
+            self.assertIn(why, note)
+
+    def test_test_only_waives_the_local_row(self):
+        files = {k: v for k, v in E2E_OK.items() if k != self.RESULTS}
+        files["ticket-context.yaml"] = E2E_ENV_OK
+        code, out = self.run_gate(files, gate="e2e")
+        self.assertEqual(code, 0, out)
+        self.assertIn("no local E2E row needed", out)
+        files["ticket-context.yaml"] = E2E_ENV_OK.replace("  approved_by: Sam\n", "")
+        code, out = self.run_gate(files, gate="e2e")
+        self.assertEqual(code, 2, out)
+
+    def test_test_only_still_blocks_a_local_fail(self):
+        fail = "| E2E-01 | standard | local | admin GUI → create form | FAIL | — |\n"
+        files = dict(E2E_OK, **{self.RESULTS: E2E_HEAD + fail, "ticket-context.yaml": E2E_ENV_OK})
+        code, out = self.run_gate(files, gate="e2e")
+        self.assertEqual(code, 2, out)
+        self.assertIn("E2E-01@local: FAIL", out)
+
+    def test_test_only_done_needs_a_test_pass_per_case(self):
+        d = self.results(E2E_TEST_OK, ctx=E2E_ENV_OK)
+        ok, ev = check_artifacts.e2e_results(d / self.RESULTS, ("test",), test_pass_only=True)
+        self.assertFalse(ok, ev)
+        self.assertIn("E2E-02@test: SKIP not allowed (e2e_env test-only)", ev)
+        rows = E2E_TEST_OK.replace("| — | SKIP — not deployed this sprint — approved by Sam, 2026-11-11 | — |",
+                                   "| admin GUI → create form → DB | PASS | `e2e/E2E-01-test/` |")
+        d = self.results(rows, ctx=E2E_ENV_OK)
+        ok, ev = check_artifacts.e2e_results(d / self.RESULTS, ("test",), test_pass_only=True)
+        self.assertTrue(ok, ev)
+
+
 class PreCommitTrapGateTests(unittest.TestCase):
     """G-TRAPS (2026-11-26): 38 PROD bugs fell into a few classes, each a trap id in the project's
     knowledge_prod_bug_traps.md. The owning artifact must answer every id of its group."""

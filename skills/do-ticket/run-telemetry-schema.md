@@ -225,6 +225,9 @@ update_cycles:
   triggers: []
   # Format: { at: 2026-10-12, trigger: qc-found-bug, after_merge: true }
   # trigger: requirements-changed | qc-found-bug (do-ticket-update.md step 2). Older runs hold bare strings.
+  # trigger: pr-review | ci-red | conflict = one Auto-fix round (phases/ship.md § Auto-fix rounds), with
+  #   round: <N>, pr: <url>, note: <one line>. Example: { at: 2026-12-16, trigger: pr-review, after_merge: false,
+  #   round: 1, pr: <pr url>, note: "reviewer: null check" }
   # qc-found-bug + after_merge: true = a bug that passed every gate — the number any cost is weighed against.
 
 # PR review rounds

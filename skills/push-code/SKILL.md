@@ -168,7 +168,7 @@ Thresholds come from `projects.<active>.sonar.gates`.
 | Gate | Source (local file) | Pass condition |
 |------|---------------------|----------------|
 | **Sonar rule issues on new code** | `.sonarqube/out/*/Issues.json` (SARIF) ∩ diff added lines — via `parse-sonar-issues.py` | **0** `S####` issues on new lines (complexity `S3776`, commented-code `S125`, nested-ternary `S3358`, param-count `S107`, …) |
-| **Coverage on new code** | `coverage.xml` ∩ diff added lines (production files) — via `parse-new-coverage.py` | `≥ gates.coverage_new_code_pct_min` (default 80) |
+| **Coverage on new code** | `coverage.xml` ∩ diff added lines (production files) — via `parse-new-coverage.py` | `≥ gates.coverage_new_code_pct_min` (default 80), for BOTH lines and conditions (a `partial` line = uncovered) |
 
 - Issues on **pre-existing** lines in changed files are reported for context but do **not** block (they are not "new code").
 - **Duplication on new code** (`gates.duplication_new_code_pct_max`, default 0) can only be computed by the server after upload, which needs the (blocked) server upload → **deferred to CI's PR analysis**. Note this in the gate summary; do not claim it was checked locally.
@@ -200,6 +200,11 @@ the only genuinely-new statement (one `else if` + `throw`) was uncovered. So:
 - **Sonar also counts CONDITIONS; this gate does not.** Every `?.`, `??`, `&&`, `||` and ternary on a new line adds
   branches to Sonar's new-code coverage. PROJ-11212: local 18/21 lines = 85.7% passed, CI read 70.7% because 16
   of 38 conditions were never taken. For each new line with `?.`/`??`/ternary, test both sides (null and not null).
+  Again PROJ-11939: local 96.6% passed, CI read 79.2%, because a `switch` on STRING keys compiles to a hash jump
+  table (19 of 54 conditions never taken). `parse-new-coverage.py` now lists `partial` lines (a branch not taken)
+  and prints `CONDITION COVERAGE` (a partial line counts as uncovered). Under the gate it is **RED, exit 1**, the
+  same as the line gate. It is stricter than Sonar, which gives partial credit per condition, so it may ask for a
+  test CI would not need. That is fine: the fix is more tests either way.
 - **Editing a line makes it new code too.** Refactoring call sites to reach a testable shape can *add*
   uncovered new lines and leave the gate worse than before. Prefer a change that keeps existing call sites
   byte-identical.
@@ -240,7 +245,17 @@ still returns 0. The gate has been red, and is still green for the right reasons
 
 On any block, do NOT push. Instead:
 1. **Itemize** precisely — for a rule: `rule-key · file:line · message` (the parser prints this); for coverage: the new-code % + the uncovered new lines per file (the parser prints this).
-2. **Route the fix.** Standalone → present the itemized list and stop for the user to fix (or fix inline if trivial and in scope). Inside `do-ticket` → hand back to the implementation chain (write `update-implement.md` → phases 11→12→13→13.5) exactly as an env-gate failure would.
+2. **Route the fix.** **A red coverage gate (line or condition) or a red Sonar rule gate is never a question to the
+   user** (a missing test is the usual cause, and the fix is more tests either way). The fix is always the same
+   mechanical work, so the agent does it, in every run: standalone, inside `do-ticket`, and inside an Auto-fix round
+   (`do-ticket/phases/ship.md` § Auto-fix rounds; the user's standing approval already covers that push).
+   - Coverage: add a test that runs each uncovered new line and takes each untaken branch of each partial line.
+     Or simplify the code so the branch is gone (PROJ-11939: a `switch` on string keys → one call per case).
+   - Sonar rule: change the code the rule names. Never suppress it.
+   - Inside `do-ticket`, run it through the implementation chain (`update-implement.md` → phases 11→12→13→13.5),
+     as an env-gate failure would. Standalone, fix it in place.
+   - Stop and report NEEDS-OWNER only when the fix would change behaviour, an AC or the ticket's scope, or when the
+     same gate is still red after 3 fix rounds.
 3. **Re-run from the failed step** after the fix (step 4 if code changed, so the analyzers + coverage re-run; step 5 if you only need to re-parse). Never mark a gate "green with exceptions" without an explicit, logged user override.
 
 **A failed build and a good build write into the SAME `.sonarqube/out`.** A parse taken after a dead
@@ -309,13 +324,18 @@ This pattern is **FE-repo-only**. .NET repos keep their normal `PROJ-<number>: <
 ## Push discipline (step 6)
 
 - Push only after every gate is green **and** the user has confirmed the push (the skill invocation is the directive when run standalone with an explicit "push"; when called as a do-ticket phase, confirm once: *"All gates green — push `<branch>` to origin? (y/n)"*).
+- **Auto-fix round — no confirm (a standing approval the user wrote in their own `CLAUDE.md`).** When do-ticket runs
+  this skill inside an Auto-fix round (`do-ticket/phases/ship.md` § Auto-fix rounds) on the user's own open ticket PR,
+  skip the y/n. Every gate still runs and still blocks. Limits on this path: plain `git push` of NEW commits to the
+  PR branch only. A branch that would need `--force-with-lease` (rebased or amended), or a push to the base branch,
+  is never pre-approved: stop and report NEEDS-OWNER.
 - Rebased/amended branch → `git push --force-with-lease` (never `--force`). `base_branch` / `master` pushes still require explicit confirmation per global git policy.
 - **Clean up the measurement artifacts after a green gate.** `begin` + `build` leave `.sonarqube/` and the
   coverage collector leaves `coverage.xml` — on a large solution that is tens of megabytes, and neither is
   git-ignored in every repo, so both show up in `git status` and can be staged by a careless `git add .`.
   Delete both once the gate is green and the push is done. (If your environment refuses a recursive delete,
   remove the files first, then the empty folders.) Keep them only while a gate is RED and you are still reading them.
-- After a successful push: standalone → offer `pr-description` / `gh pr create` (FE PR title MUST use the `[TASK] PROJ-<n> …` shape — see `## Frontend repos`). As a do-ticket phase → return control to `pr-ready` (21).
+- After a successful push: standalone → offer `pr-description` / `gh pr create` (FE PR title MUST use the `[TASK] PROJ-<n> …` shape — see `## Frontend repos`). As a do-ticket phase → return control to `pr-ready` (21); inside an Auto-fix round → back to that round's step 5 (record).
 - **CI still gates.** Because duplication isn't checked locally and the server gate never ran, the PR's CI Sonar is still the source of truth — this skill front-loads the two gates it *can* check so the PR rarely bounces, not a replacement for CI.
 
 ## Scope & portability

@@ -5,7 +5,8 @@
 Reads the main session log and every subagent log in `<session>/subagents/*.jsonl` next to it.
 Prints: wall time, active time (gaps longer than --gap-min minutes count as waiting on a person),
 tokens (new input, cache write, cache read, output) for main and subagents, owner prompts, `note:` lines,
-questions the agent asked (AskUserQuestion), tool calls by name, skills and agents used.
+questions the agent asked (AskUserQuestion), human touches (every time a person had to act: start, resume,
+steer, relayed, asked, denied — each listed as H1..Hn for the trial log), tool calls, skills and agents used.
 
 Why: "that pipeline costs more tokens" is a claim people make from memory. The log holds the real numbers; this reads
 them the same way for both skills, so a comparison uses one yardstick.
@@ -17,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from collections import Counter
 from datetime import datetime
@@ -78,18 +80,89 @@ def usage(rows: list[dict]) -> dict[str, int]:
     return dict(total)
 
 
+_REMINDER = re.compile(r"<system-reminder>.*?</system-reminder>", re.S)
+_CMD = re.compile(r"<command-name>(.*?)</command-name>", re.S)
+_ARGS = re.compile(r"<command-args>(.*?)</command-args>", re.S)
+_DENIED = ("doesn't want to proceed", "was rejected", "permission denied", "user denied")
+
+
+def _prompt_text(row: dict) -> str | None:
+    """What the person typed in a user row, or None for tool results, meta and injected rows.
+
+    A typed prompt can arrive behind a <system-reminder> block (linked-session notes), so those blocks are
+    cut first. A slash command arrives as <command-name>/x</command-name><command-args>y</command-args>."""
+    if row.get("type") != "user" or row.get("isMeta") or row.get("isSidechain"):
+        return None
+    parts = _content(row)
+    if any(p.get("type") == "tool_result" for p in parts if isinstance(p, dict)):
+        return None
+    raw = " ".join(p.get("text", "") for p in parts if isinstance(p, dict) and p.get("type") == "text")
+    cmd = _CMD.search(raw)
+    if cmd:
+        args = _ARGS.search(raw)
+        return f"{cmd.group(1).strip()} {args.group(1).strip() if args else ''}".strip()
+    text = _REMINDER.sub("", raw).strip()
+    if not text or text.startswith("<"):
+        return None
+    return text
+
+
 def owner_prompts(rows: list[dict]) -> list[str]:
     """Text the person typed: a user row with text and no tool_result, not a meta / injected row."""
-    out = []
+    return [t for t in (_prompt_text(r) for r in rows) if t]
+
+
+def human_touches(rows: list[dict]) -> list[dict]:
+    """Every time a person had to act for the run to go on, in log order.
+
+    kinds: start (first prompt or relayed brief) · resume (a later slash command) · steer (any other typed
+    prompt) · relayed (another session passed the owner's words in) · asked (the agent asked with
+    AskUserQuestion; wait_min = minutes until the answer) · denied (a tool call the person refused).
+    A `note:` line is the owner's trial note, not a touch. Subagent hand-backs are not touches.
+    Why the person was needed, and whether it was avoidable, is judged by hand in the trial log."""
+    out: list[dict] = []
+    asks: dict[str, dict] = {}
     for r in rows:
-        if r.get("type") != "user" or r.get("isMeta") or r.get("isSidechain"):
+        ts = _ts(r)
+        when = ts.isoformat(timespec="seconds") if ts else None
+        if r.get("type") == "assistant":
+            for p in _content(r):
+                if isinstance(p, dict) and p.get("type") == "tool_use" and p.get("name") == "AskUserQuestion":
+                    qs = (p.get("input") or {}).get("questions") or []
+                    q = " | ".join(str(x.get("question", "")) for x in qs if isinstance(x, dict))
+                    t = {"kind": "asked", "when": when, "wait_min": None, "text": q[:200], "_ts": ts}
+                    asks[p.get("id")] = t
+                    out.append(t)
+            continue
+        if r.get("type") != "user" or r.get("isSidechain"):
             continue
         parts = _content(r)
-        if any(p.get("type") == "tool_result" for p in parts if isinstance(p, dict)):
+        results = [p for p in parts if isinstance(p, dict) and p.get("type") == "tool_result"]
+        for p in results:
+            ask = asks.get(p.get("tool_use_id"))
+            if ask is not None and ask["wait_min"] is None and ts and ask["_ts"]:
+                ask["wait_min"] = round((ts - ask["_ts"]).total_seconds() / 60, 1)
+            body = p.get("content")
+            body = body if isinstance(body, str) else json.dumps(body, ensure_ascii=False)
+            if p.get("is_error") and ask is None and any(d in body.lower() for d in _DENIED):
+                out.append({"kind": "denied", "when": when, "wait_min": None, "text": body[:200]})
+        if results:
             continue
-        text = " ".join(p.get("text", "") for p in parts if isinstance(p, dict) and p.get("type") == "text").strip()
-        if text and not text.startswith("<"):
-            out.append(text)
+        if r.get("isMeta"):
+            raw = " ".join(p.get("text", "") for p in parts if isinstance(p, dict))
+            if "<cross-session-message" in raw:
+                kind = "start" if not out else "relayed"
+                body = re.sub(r"<[^>]+>", " ", raw.split("<cross-session-message", 1)[1].split(">", 1)[-1])
+                out.append({"kind": kind, "when": when, "wait_min": None, "text": " ".join(body.split())[:200]})
+            continue
+        text = _prompt_text(r)
+        if not text or text.lower().startswith("note:"):
+            continue
+        kind = "start" if not out else ("resume" if text.startswith("/") else "steer")
+        out.append({"kind": kind, "when": when, "wait_min": None, "text": text[:200]})
+    for t in out:
+        t.pop("_ts", None)
+        t["text"] = " ".join(t["text"].split())
     return out
 
 
@@ -133,6 +206,7 @@ def measure(session: Path, gap_min: float = 10.0) -> dict:
     subs = [_rows(p) for p in sorted(sub_dir.glob("*.jsonl"))] if sub_dir.is_dir() else []
     sub_rows = [r for s in subs for r in s]
     prompts = owner_prompts(main)
+    touches = human_touches(main)
     names, skills, agents = tool_calls(main)
     s_names, s_skills, _ = tool_calls(sub_rows)
     return {
@@ -144,6 +218,10 @@ def measure(session: Path, gap_min: float = 10.0) -> dict:
         "owner_prompts": len(prompts),
         "notes": [p for p in prompts if p.lower().startswith("note:")],
         "agent_questions": names.get("AskUserQuestion", 0),
+        "human_touches": len(touches),
+        "touch_kinds": dict(Counter(t["kind"] for t in touches)),
+        "touch_wait_min": round(sum(t["wait_min"] or 0 for t in touches), 1),
+        "touches": touches,
         "tool_calls_main": dict(names.most_common(12)),
         "tool_calls_subagents": dict(s_names.most_common(8)),
         "skills": skills + s_skills,
@@ -183,6 +261,11 @@ def main() -> int:
               f" · output {_fmt(u.get('output_tokens', 0))} · {u.get('api_calls', 0)} calls")
     print(f"  owner     {m['owner_prompts']} prompt(s) · agent asked {m['agent_questions']} question(s) · "
           f"{len(m['notes'])} note(s)")
+    print(f"  human     {m['human_touches']} touch(es) {m['touch_kinds']} · agent waited "
+          f"{m['touch_wait_min']} min on asked answers")
+    for i, t in enumerate(m["touches"], 1):
+        w = f" ({t['wait_min']} min)" if t["wait_min"] is not None else ""
+        print(f"    H{i:<3} {t['when'] or '-'} {t['kind']:<7}{w} {t['text'][:110]}")
     print(f"  skills    {', '.join(m['skills']) or '-'}")
     print(f"  agents    {', '.join(m['agents']) or '-'}")
     print(f"  tools     {m['tool_calls_main']}")

@@ -91,7 +91,10 @@ stale or an unapproved SKIP. Machine check: `check_artifacts.py {ticket_dir} pre
 ## Phase 15.1 — `e2e` — the full flow, through the real entry points
 
 Runs the `## E2E track` of `test-cases.md`, case by case, on the local stack (env-gate confirmed). Runs for
-every type whose list has `test-cases`. PROJ-11685 had 0 E2E cases: each AC was proven by a shortcut
+every type whose list has `test-cases`. **`e2e_env: test-only`** (set at `plan` with the owner's yes,
+`design.md`): skip the local run; the cases run on TEST after deploy (below), and each needs a TEST PASS.
+A local run you do anyway still counts: a FAIL or an unapproved PARTIAL there blocks.
+PROJ-11685 had 0 E2E cases: each AC was proven by a shortcut
 (rule made through the admin API, an EXISTING record recalculated), each was recorded PASS, and the full flow
 — configure in the GUI → create a record → read the stored result — never ran on any environment.
 
@@ -109,6 +112,10 @@ the live-API test skill, DB checks read-only. Make the data the case needs throu
 - `PARTIAL — <shortcut>` — the check matched, but a shortcut was used: API instead of GUI, recalc instead of
   create, an existing record instead of a new one, a rule that matches no record. **PARTIAL is never PASS**, even
   when each shortcut looks valid for its own AC.
+- `PARTIAL — <missing leg> — approved by <owner>, <date>` — `local` only, and only for a leg that exists
+  only on TEST (an external system that is a stub locally, a permission no local user holds). Name the leg.
+  It passes the local gate; that case's `test` row must then be a PASS before `done` — no SKIP there.
+  Entry points and evidence are needed, as for a PASS. (PROJ-11687, PROJ-11688: an external partner system leg.)
 - `FAIL` — the check did not match → FM-SILENT-API-BUG → back to `implement`. **A FAIL caused by product code
   is a bug: write its row in the bug ledger and `test-evidence/bug-log.md` first, then fix**
   (`_shared/bug-ledger-protocol.md`). Test data or setup only → no row.
@@ -117,11 +124,14 @@ the live-API test skill, DB checks read-only. Make the data the case needs throu
 
 **On TEST (after deploy).** The same cases run again on TEST, with the records approved at `plan`
 (`ticket-context.test_env_writes`). Add rows with `Env = test`, then remove the records as the plan says.
+On `test` only a PASS passes when the case was an approved PARTIAL locally, or when `e2e_env: test-only`:
+the TEST run is then the only full run.
 No approval on file → ask now, once; a no → `SKIP` rows that need the owner's approved reason.
 
 **Gate G-E2E** (SKILL.md phase list) is checked from this file plus the matrix in `test-cases.md`. Every
-in-scope E2E case needs a `PASS` or an approved `SKIP` row for `local` before `pr-ready` (21), and for `test`
-too before `done` (23). An AC proof, if your team keeps one, may reuse an E2E run as its image.
+in-scope E2E case needs a `PASS`, an approved `SKIP` or an approved `PARTIAL` row for `local` before
+`pr-ready` (21), and a `test` row too before `done` (23). With `e2e_env: test-only` the local rows are not
+needed (the file may not exist yet), and `done` needs a `test` PASS for every case. An AC proof, if your team keeps one, may reuse an E2E run as its image.
 Machine check: run `python _shared/tools/check_artifacts.py {ticket_dir} e2e --type <ticket_type>` when 15.1
 ends (exit 2 blocks). The same check also runs inside the `pre-commit`, `pre-push`, `pr` and `done` gates; it
 is waived only for types with no `test-cases`.

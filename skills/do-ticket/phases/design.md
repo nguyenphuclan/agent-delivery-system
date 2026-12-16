@@ -74,10 +74,35 @@ in `test-evidence/blind-cases.md` `## Pass 1`.
   is a router, not a label — it records what was owed. Checked at Phase 9 exit and again at G-T0.
 - **Structural-quality gate (per `code-quality-review.md` §A):** fold a `structural_quality` decision group into the plan — answer the 5 plan-time-knowable questions (layer placement · new-vs-extend-fat-method · improve-vs-mirror (do not copy a weak nearby pattern just because it exists) · duplication-of-existing-logic · base-value-impact via `_field_impact.yaml` lookup). Record under a `## Structural quality` heading in `plan.md` + `ticket-context.structural_quality_decisions[]`. These ride the confidence-gated review below — a flagged/`low`-confidence answer surfaces in the ≤5 CRITICAL items; all-clean auto-proceeds with no extra prompt. Skipped for `doc-only`, `spike`, `hotfix`; `migration-only` runs the layer-placement + base-value-impact questions.
 - Lite mode for `bugfix-small` and `hotfix`: ≤1-page plan.
+- **E2E env — decide once, now: `e2e_env: local+test | test-only`.** Write it in `plan.md` § `E2E env`
+  with the reason and the table below, and in `ticket-context.e2e_env`. `local+test` is the default. Propose
+  `test-only` only when **all six** rows are `yes — <evidence>`; one `no` → `local+test`. Cross-service,
+  queue, FE+BE, migration and config tickets always stay `local+test`.
+
+  | Key | `yes` when | Evidence to name |
+  |---|---|---|
+  | `no_new_cross_service_hop` | the diff adds no new call, queue message or event between services (old ones may run) | the caller list in `blast-radius.md` |
+  | `no_fe_change` | no front-end or mobile file changes | the diff file list |
+  | `no_migration` | no DB migration, SQL script or backfill | the diff file list |
+  | `no_config_change` | no app settings, permission, reason code, routing or feature-flag change | the diff file list |
+  | `real_db_it_red_first` | integration tests on a real DB cover every changed path, were red before the fix, and catch each mutant (`no-manual-qc.md`) | test class + red run + mutant lines |
+  | `local_gui_blocked` | the local env cannot run the GUI path anyway (missing permission, shared config, a system that exists only on TEST) | the refusal on disk (status code, message) |
+
+  `test-only` drops **only** the local E2E run. Track B (every TC, API/DB on local), the blind passes, the
+  mutants and G-TC stay. The price: a bug the E2E finds on TEST costs a new PR in the same ticket. So the six
+  rows keep `test-only` to changes where the local E2E adds little over the real-DB tests. Ask it in the same
+  permission question as the TEST writes below (one question, two answers). Record
+  `ticket-context.e2e_env: {value, reason, criteria: {<six keys>: "yes — …"}, asked_at, approved_by,
+  approved_at, quote}`. Not answered, or answered no → `local+test` applies, and G-E2E wants local rows.
+  An unattended run cannot get the yes: it uses `local+test`.
+  **Why:** PROJ-11687 and PROJ-11688 pushed past a red G-E2E because a leg exists only on TEST. PROJ-11948
+  was a 1-file reorder with 31 real-DB integration runs and 3 caught mutants, and no local user held the
+  needed permission, so the local GUI E2E could not run at all.
 - **E2E test data on TEST — ask for the write approval once, now.** Collect the `Test data on TEST` lines of
   every E2E case into `plan.md` § `E2E test data on TEST`: each exact record (rule name + match, record type +
   owner, …), why it touches no real data, how it is removed. Ask the owner ONE permission question:
-  *"Approve these N writes on TEST for the E2E run?"* Record it in `ticket-context.test_env_writes:
+  *"Approve these N writes on TEST for the E2E run?"* — plus, when the plan proposes `test-only`:
+  *"And run the E2E on TEST only (no local E2E), because <reason>?"* Record it in `ticket-context.test_env_writes:
   {asked_at, records[], answer, answered_at}`. It does not block the build (AI-first). Not answered yet → it
   goes in the S1 print under "Waiting for the owner". Answered no → each TEST E2E case becomes a skip that
   needs the owner's approved reason at G-E2E, and the owner is told now, not at the end.

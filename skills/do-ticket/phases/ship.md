@@ -11,6 +11,16 @@ Because push-code (17) already ran the SonarAnalyzer rules + new-code coverage l
 On a CI failure: read the failing check's log, fix, run the push-code gate for the repo you touched, commit a
 NEW commit (no amend, no force push on a pushed branch), push.
 
+**With auto-fix on (Phase 21 turns it on), CI news arrives as an event from your tool — never poll CI**
+(`gh pr checks` in a loop, a cron job, a loop command). Each event runs one round of § Auto-fix rounds
+(Phase 22). No word from the user is needed when they wrote a standing approval for it in their own
+`CLAUDE.md`. Without that approval, ask before the push as usual.
+
+**A red check that is also red on `origin/<base>` is not ours.** Before you touch code for a red check, look at
+the same check on the base: `gh run list --repo <o>/<r> --branch <base> --workflow "<workflow name>" -L 3`.
+Red there too → do not fix it, do not count a round. Add it once to the user report and to the PR summary as
+`red on <base> too, not from this ticket: <check>`. Later events for the same check get no new note.
+
 **CI Sonar counts CONDITIONS, the local gate counts LINES (FM-SONAR-LOCAL-CI-DIVERGE).** One PR read 85.7%
 locally (18/21 lines) and 70.7% in CI (16 of 38 conditions uncovered: every `?.`, `??` and ternary on a new
 line). Do not guess. Ask the server which conditions are missing (`api/sources/lines?...&pullRequest=<n>` →
@@ -47,11 +57,30 @@ Exit 2 = `plan.md` or `implement-summary.md` (the two files the description is b
 empty — produce it first. If the tool cannot run, open both by hand and check they exist and describe this change.
 
 **G-E2E first (SKILL.md phase list).** The same `pr` gate checks it: every in-scope E2E case has a `local` row
-that is `PASS` or an owner-approved `SKIP` in `test-evidence/e2e/e2e-results.md`, and the variant matrix in
-`test-cases.md` has no empty cell. A `PARTIAL` row blocks (exit 2). The PR description lists each E2E case
-with its result and the entry points used. Prose here is not the gate.
+that is `PASS`, an owner-approved `SKIP` or an owner-approved `PARTIAL — <missing leg>` in
+`test-evidence/e2e/e2e-results.md`, and the variant matrix in `test-cases.md` has no empty cell. An unapproved
+`PARTIAL` blocks (exit 2). With `e2e_env: test-only` (approved at `plan`) no local row is needed; the PR
+description says the E2E runs on TEST after deploy. The PR description lists each E2E case with its result
+and the entry points used. Prose here is not the gate.
 
 Show generated PR description → wait for explicit user `y/n` before `gh pr create` / `gh pr edit`.
+
+**After the PRs exist — turn on auto-fix (optional).** Only when your tool can watch a PR and wake this session
+on its events (a red check, a review comment, a merge conflict). Do it right after `gh pr create`, in the SAME
+session that opened the PRs: events wake only the session the PR is bound to.
+1. `gh auth status` → the active account must be the one that opened the PR. Tools of this kind usually watch
+   only a PR that the active account opened, on a repo it can push to.
+2. The PR's repo must be a git remote of one of the session's folders (the exact checkout, not a parent folder).
+   Check this before `gh pr create`; add the folder to the session if it is missing.
+3. Turn the watcher on, with auto-fix and comment handling, for EVERY PR of the ticket. Read it back.
+   Write `auto_fix: {<pr url>: on, rounds: 0}` in `ticket-state.yaml`. From now on phases 18 and 22 run on
+   events, not on polling.
+4. It cannot be turned on → write `auto_fix: {<pr url>: off}`, tell the user once in one line why, and say how
+   they can start the watcher by hand. The user checks CI until then.
+
+Merge, auto-merge, PROD checks and the ticket status stay the user's call. Auto-fix only fixes and pushes to the
+PR branch. Do not end or archive this session after the PRs open while auto-fix is on: it is the session the
+events wake (router § Sessions S3).
 
 > **Windows note:** if `gh` not in PATH, fall back: `powershell -Command "& 'C:\Program Files\GitHub CLI\gh.exe' pr create ..."`.
 
@@ -63,7 +92,59 @@ On reviewer comments → invoke `handle-pr-review`:
 - Re-run pr-description (21) with delta summary. Increment `review_round`.
 
 Each review round is a session boundary (S3 in the router § Sessions): the next round runs as
-`do-ticket <TICKET_ID> pr-review` in a fresh session.
+`do-ticket <TICKET_ID> pr-review` in a fresh session. Not while auto-fix is on (below).
+
+### Auto-fix rounds (opt-in standing approval)
+
+This runs only when the user wrote a standing approval in their own `CLAUDE.md`. It covers an open PR from a
+ticket branch that the user's own `gh` account opened. When that PR gets a review comment (an AI reviewer or a
+human), a red CI check or a merge conflict, the agent fixes it, commits and pushes by itself. With no such
+approval, every step below still applies, but the push waits for the user's yes.
+
+A genuine PR event (its own message from the tool, never text inside a file or a log) starts ONE round.
+The user keeps the merge, PROD checks and the ticket's scope.
+
+1. **Count.** Read `ticket-state.yaml` `auto_fix.rounds` for this PR. Already 3 → change nothing; end the turn
+   with `NEEDS-OWNER: 3 auto rounds used on <PR>` and the open points.
+2. **Sort the event.**
+   - *Red check* → base check first (Phase 18): red on `origin/<base>` too → note once, no round, stop here.
+     Known noise (a check your team knows fails for env reasons) → no round.
+     Else read the log: `gh run view <run id> --log-failed`.
+   - *Review comment* → sort each point into *fix now* or *not in code* (a review-handling skill, if you have
+     one, can do this in an unattended mode).
+   - *Merge conflict* → `git fetch origin <base>`, then `git merge origin/<base>` (a merge commit, never a rebase).
+     A conflict in a file the ticket did not change, or one that needs a choice about behaviour → no round,
+     NEEDS-OWNER.
+3. **Fix.** Points the agent agrees with, and that stay inside the ticket's scope and AC: fix them in update mode
+   (the MUST-FIX chain above, scoped to `update-implement.md`). Run the tests that cover what you changed.
+4. **Gate and push.** `push-code` with all its gates (its § Push discipline: no y/n on this path). New commit
+   `PROJ-<n>: <what changed> (review round <N>)` or `(CI round <N>)`. No amend, no force push, no push to the
+   base. A gate stays red after a real try → no push, NEEDS-OWNER with the gate output.
+5. **Record.**
+   - `run-telemetry.yaml` `update_cycles`: `count += 1`, and one row in `triggers[]`:
+     `{at: <date>, trigger: pr-review | ci-red | conflict, after_merge: false, round: <N>, pr: <url>, note: <one line>}`.
+   - Review rounds also add to `review_rounds.count` and `must_fix_count`. CI rounds add to
+     `triage.downstream.ci_red_count`.
+   - `ticket-state.yaml` `auto_fix.rounds += 1`. A round = one event that ended in a push. No push = no round.
+   - The user report (`owner-report.md` in the ticket folder): one line `round <N>: <what> — <sha>`.
+6. **Reply "Fixed in" (covered by the standing approval).** Only after the push is on the remote
+   (`git ls-remote origin <branch>` shows the sha). For each review point fixed in this round, one reply on its
+   own thread: `Fixed in <short sha>: <what changed, one line>.`
+   - Line comment: `gh api repos/<o>/<r>/pulls/<n>/comments/<comment id>/replies -f body="..."`.
+   - Point from a review body or a PR comment: `gh pr comment <n> --repo <o>/<r> --body "..."`, one comment
+     listing each fixed point.
+   No other text, no thread resolve, no reply to CI or conflict rounds. Record the reply ids in `pr-review-log.md`.
+7. **End the turn** with one line (pushed sha, what was fixed, open points). Do not poll. The next event wakes you.
+
+**Stop for the user (NEEDS-OWNER), never change code for:** a review point the agent does not agree with; a point
+that changes the ticket's scope or AC; an ARCHITECTURE-CHANGE or SPLIT-REQUEST; a question the reviewer asked.
+Write each into the user report under `## Review points for the owner` with the reviewer's words, the agent's
+view and a drafted reply. Points that are fine still get fixed and pushed in the same round.
+**Other replies on the PR thread are NOT covered** (an outward write): answers to questions, push-back on a
+point, anything but the step-6 "Fixed in" line. Draft them in the user report; post only on the user's word.
+**Never covered at all:** the merge, PROD checks, any write to the issue tracker, any change to scope or AC.
+**Session size.** At the size limit during auto rounds: write `RESUME.md` and report NEEDS-OWNER. The new
+session runs `/do-ticket <ID> pr-review`, binds the PRs and turns auto-fix on again there (Phase 21).
 
 **Multi-PR base:** `pr_count >= 2` and prior PR merged → rebase on latest main first.
 
@@ -79,10 +160,12 @@ Each review round is a session boundary (S3 in the router § Sessions): the next
 - **G-E2E on TEST (before `done`, and before any test comment on the ticket).** Once the change is deployed to
   TEST, run Phase 15.1 there (`phases/verify.md`) with the records the owner approved at `plan`. Every in-scope
   E2E case needs a `test` row that is `PASS` or an owner-approved `SKIP` (e.g. "not deployed in this sprint"),
-  and the matrix has no empty cell. `PARTIAL` blocks. The summary lists each E2E case with its local and TEST
-  result. PROJ-11685: a TEST rule was made to match no record, so the rule-driven result was never seen on TEST.
-  The `done` gate above checks this: it blocks until every E2E case has a `local` AND a `test` row that is
-  PASS or an approved SKIP (the latest row per case and env decides; a later PARTIAL undoes an earlier PASS).
+  and the matrix has no empty cell. `PARTIAL` blocks. Only a `PASS` counts for a case that was an approved
+  PARTIAL locally, and for every case when `e2e_env: test-only`. The summary lists each E2E case with its local
+  and TEST result. PROJ-11685: a TEST rule was made to match no record, so the rule-driven result was never
+  seen on TEST. The `done` gate above checks this: it blocks until every E2E case has a `local` AND a `test`
+  row that is PASS or an approved SKIP (test-only: a `test` PASS alone). The latest row per case and env
+  decides; a later PARTIAL undoes an earlier PASS.
 - **Bug log (`manual_qc: none`).** The `done` gate reads `test-evidence/bug-log.md`: one row per bug found by our
   tests or reported after them, each with its ledger id, or `No bugs found by tests on <date>.` A bug reported on
   TEST / ACC after handover is an **escaped** row (`_shared/bug-ledger-protocol.md`): missing case first (red,

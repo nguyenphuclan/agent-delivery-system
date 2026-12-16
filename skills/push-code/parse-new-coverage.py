@@ -10,6 +10,7 @@ A new line counts as:
   - executable  if any <range> touches it (comments/blank/braces have no range)
   - covered     if any touching range is covered="yes" or "partial"
 new-code coverage = covered_new / executable_new.
+condition coverage = (covered_new - partial_new) / executable_new  (partial = a branch not taken).
 
 Usage:  python parse-new-coverage.py <repo_dir> <base_ref> <coverage.xml> [min_pct] [test_marker] [--exclude=<glob>,<glob>]
         --exclude: the CI workflow's sonar.exclusions + sonar.coverage.exclusions (Sonar-style globs)
@@ -17,7 +18,7 @@ Usage:  python parse-new-coverage.py <repo_dir> <base_ref> <coverage.xml> [min_p
 
 Exit codes (see _shared/measurement-integrity-protocol.md):
   0  clean  — coverage measured over a non-zero denominator and met the gate
-  1  RED    — new-code coverage below min_pct
+  1  RED    — new-code coverage OR condition coverage below min_pct
   2  BLOCKED — the measurement did not happen (bad base ref, missing/unreadable
                coverage.xml, or a report that covers none of the changed files).
                Coverage over zero lines is 0/0 = 100%, which is the single most
@@ -135,6 +136,12 @@ if not targets:
 
 # PASS 2: executable / covered line sets per file
 execu = collections.defaultdict(set); covered = collections.defaultdict(set); mod = -1
+# partial = a range that ran but did not take every branch. Sonar counts each branch as a CONDITION in
+# new_coverage; this gate counts lines. PROJ-11212 (?./??) and PROJ-11939 (string switch -> hash
+# jump table, 19 of 54 conditions never taken) passed here and failed CI. Counting a partial line as uncovered
+# is a RED gate (exit 1) when it drops under min_pct. It is stricter than Sonar, which gives partial credit
+# per condition: it may ask for a test CI would not need. That is fine: the fix is always more tests.
+partial = collections.defaultdict(set)
 for ev, el in ET.iterparse(cov, events=("start", "end")):
     if ev == "start" and el.tag == "module":
         mod += 1
@@ -147,9 +154,11 @@ for ev, el in ET.iterparse(cov, events=("start", "end")):
                 execu[rp].add(L)
                 if c in ("yes", "partial"):
                     covered[rp].add(L)
+                if c == "partial":
+                    partial[rp].add(L)
         el.clear()
 
-tot_ex = tot_cv = 0
+tot_ex = tot_cv = tot_pt = 0
 print(f"SCOPE  {len(added)} changed production .cs file(s), "
       f"{sum(len(v) for v in added.values())} added line(s) vs {base}  ·  "
       f"{len(targets)} file(s) found in {os.path.basename(cov)}")
@@ -159,14 +168,15 @@ print(f"NOT EXAMINED  test projects (marker '{testmark}')  ·  non-.cs files  ·
       + "\n")
 print("New-code coverage (from coverage.xml ∩ diff):\n")
 for rp in sorted(added):
-    a = added[rp]; ex = execu[rp] & a; cv = covered[rp] & a
-    tot_ex += len(ex); tot_cv += len(cv)
+    a = added[rp]; ex = execu[rp] & a; cv = covered[rp] & a; pt = partial[rp] & a
+    tot_ex += len(ex); tot_cv += len(cv); tot_pt += len(pt)
     base_name = os.path.basename(rp)
     if ex:
         uncov = sorted(ex - cv)
         pct = 100.0 * len(cv) / len(ex)
         print(f"  {base_name}: {len(cv)}/{len(ex)} = {pct:.1f}%" +
-              (f"   uncovered new lines: {uncov}" if uncov else "  (all covered)"))
+              (f"   uncovered new lines: {uncov}" if uncov else "  (all covered)") +
+              (f"   branch not taken (partial): {sorted(pt)}" if pt else ""))
     else:
         print(f"  {base_name}: no new executable lines")
 
@@ -180,4 +190,16 @@ if tot_ex == 0:
 
 overall = 100.0 * tot_cv / tot_ex
 print(f"\nNEW-CODE COVERAGE: {tot_cv}/{tot_ex} = {overall:.1f}%   (gate >= {minp:.0f}%)")
-sys.exit(0 if overall >= minp else 1)
+red = overall < minp
+if tot_pt:
+    strict = 100.0 * (tot_cv - tot_pt) / tot_ex
+    print(f"CONDITION COVERAGE: {tot_cv - tot_pt}/{tot_ex} = {strict:.1f}%   (gate >= {minp:.0f}%; "
+          f"{tot_pt} new line(s) ran but left a branch untaken, counted as uncovered)")
+    if strict < minp:
+        # A red gate like the line gate, not a WARN. The fix is always mechanical.
+        red = True
+        print(f"RED  CI Sonar will likely fail new_coverage (it counts conditions too). Fix it yourself, no "
+              f"owner question: add a test that takes each untaken branch of the partial lines "
+              f"(?. / ?? / && / || / ternary / switch arm), or simplify the code (a switch on STRING keys -> "
+              f"one call per case). Then re-run the gate.")
+sys.exit(1 if red else 0)

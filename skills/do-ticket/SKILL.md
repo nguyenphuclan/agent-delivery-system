@@ -173,8 +173,8 @@ Reading order = execution order. The numbers below are the **canonical sequence 
 | 13.5 | `code-quality-review` | do-ticket internal (diff-scoped quality gate — see `code-quality-review.md`) |
 | 14 | `env-gate` | do-ticket internal (services-running check) |
 | 15 | `api-test` | your live-API test skill |
-| 15.1 | `e2e` | do-ticket internal — runs the E2E track of `test-cases.md` locally now, and on TEST once deployed (Phase 23). Results with the entry point used in `test-evidence/e2e/e2e-results.md`; a shortcut = PARTIAL, never PASS — `phases/verify.md` |
-| **GATE** | **G-E2E** | **Blocks 21 `pr-ready` and 23 `done`** until both hold: (1) every E2E case is PASS, or a skip the owner approved, with its reason; (2) the variant matrix in `test-cases.md` has no empty cell. At 23 this also needs the TEST run. |
+| 15.1 | `e2e` | do-ticket internal — runs the E2E track of `test-cases.md` locally now, and on TEST once deployed (Phase 23). With `e2e_env: test-only` (set at 9 with the owner's yes) it runs on TEST only. Results with the entry point used in `test-evidence/e2e/e2e-results.md`; a shortcut = PARTIAL, never PASS — `phases/verify.md` |
+| **GATE** | **G-E2E** | **Blocks 21 `pr-ready` and 23 `done`** until both hold: (1) every E2E case is PASS, a skip the owner approved with its reason, or (on `local` only) `PARTIAL — <missing leg> — approved by <owner>, <date>` for a leg that exists only on TEST; (2) the variant matrix in `test-cases.md` has no empty cell. At 23 this also needs the TEST run, and a case that was PARTIAL locally needs a TEST PASS (no SKIP). With `e2e_env: test-only` no local row is needed before 21, and at 23 every case needs a TEST PASS. |
 | **GATE** | **G-TC** | **Blocks 16 `commit`** until every TC in `test-cases.md` has a row in `test-evidence/tc-results.md` (E2E cases: in `e2e/e2e-results.md`), and no row is FAIL, PARTIAL, stale (a code commit after the row's `Commit`) or a SKIP without the owner's approved reason. Track B, see § Two test tracks. |
 | 16 | `commit` | do-ticket internal (16-0 knowledge checkpoint K3 → docs, see `promote-knowledge.md` → 16a clarification recheck → 16b commit prompt) |
 | 17 | `pre-push` | **push-code skill** (standard pre-push gate — final diff review + local analyzer run + 2 new-code gates (0 rule issues, coverage ≥ 80%) + push). Replaces the old internal secrets-scan-only pre-push. |
@@ -182,7 +182,7 @@ Reading order = execution order. The numbers below are the **canonical sequence 
 | 19 | `invariant-encoded` | invariant-check (--post) |
 | 20 | `qa-checklist` | qa-checklist |
 | 21 | `pr-ready` | pr-description |
-| 22 | `pr-review` | handle-pr-review |
+| 22 | `pr-review` | handle-pr-review. With Auto-fix on, each CI / review / conflict event on the PR runs one auto round (fix, push-code, push; max 3 per PR; no word from the user, under their standing approval) — `phases/ship.md` § Auto-fix rounds |
 | 23 | `done` | do-ticket internal (close telemetry) |
 
 **Hard ordering invariants** (cannot be reordered regardless of ticket type):
@@ -191,8 +191,9 @@ Reading order = execution order. The numbers below are the **canonical sequence 
 - `regression` (12) must complete before `commit` (16)
 - `code-quality-review` (13.5) must complete (or be skipped per type) before `commit` (16); any `must-fix` open → loop to `implement` (11), not proceed
 - `api-test` (15) must complete or be explicitly skipped before `commit` (16)
-- **G-E2E** (row above) holds before `pr-ready` (21) and `done` (23). A PARTIAL or an unapproved skip never
-  passes it. The owner's yes for the TEST data writes is asked once, at `plan` (9).
+- **G-E2E** (row above) holds before `pr-ready` (21) and `done` (23). An unapproved PARTIAL or skip never
+  passes it, and nothing but a PASS passes on `test`. `e2e_env` and the owner's yes for the TEST data writes
+  are asked once, together, at `plan` (9) (`phases/design.md`).
 - **G-TC** (row above) holds before `commit` (16). `check_artifacts.py … pre-commit` checks it.
 - `triage` (9.7) runs after `plan` (9) — it prices the plan, so it cannot precede it — and before `unit-tests` (10), i.e. before the human spends attention on any downstream gate. It is **advisory only**: it never gates, never skips, never relaxes another phase.
 - `commit` (16) must complete before `pre-push` (17)
@@ -313,7 +314,7 @@ picks up at the next phase.
 |---|---|---|
 | **S1** | the design part — the last of 9 / 9.5 / 9.7 / 9.8 the type runs, with its gate passed, just before the first build phase (10 or 11) | `bugfix-small`, `hotfix`, `doc-only` (lite plan — the session is short anyway) |
 | **S2** | `pre-push` (17) — the push is done and CI needs minutes anyway | none |
-| **S3** | each `pr-review` (22) round — the next round runs as `do-ticket <TICKET_ID> pr-review` | none |
+| **S3** | each `pr-review` (22) round — the next round runs as `do-ticket <TICKET_ID> pr-review`. **Not while Auto-fix is on:** the session bound to the PR stays open, because PR events wake only that session (`phases/ship.md` § Auto-fix rounds) | none |
 | **SZ** | any phase, when the size check below fires | none |
 
 **Size check (SZ) — after every saved phase.** If your client shows how much context the session uses, read
