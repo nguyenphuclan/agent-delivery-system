@@ -183,6 +183,17 @@ def _yaml(path: Path):
         return {}
 
 
+def ticket_type_on_file(ticket_dir: Path) -> str | None:
+    """ticket_type from ticket-state.yaml, else ticket-context.yaml. A run with no --type was once gated as
+    crud-feature while the ticket was bugfix-investigated."""
+    for name in ("ticket-state.yaml", "ticket-context.yaml"):
+        data = _yaml(ticket_dir / name)
+        val = data.get("ticket_type") if isinstance(data, dict) else None
+        if isinstance(val, str) and val.strip():
+            return val.strip()
+    return None
+
+
 def regression_counted(path: Path) -> tuple[bool, str]:
     """Phase 12: a prose 'PASS' is not evidence -- the runner's count is. Every
     'Regression:' line must show passed > 0 and failed == 0."""
@@ -1133,13 +1144,16 @@ def main() -> int:
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("ticket_dir", type=Path)
     ap.add_argument("gate", choices=sorted(REQUIRED))
-    ap.add_argument("--type", dest="ticket_type", default="crud-feature")
+    ap.add_argument("--type", dest="ticket_type", default=None,
+                    help="ticket type; default: ticket_type in ticket-state.yaml / ticket-context.yaml, else crud-feature")
     args = ap.parse_args()
 
     d: Path = args.ticket_dir
     if not d.is_dir():
         print(f"BLOCKED  ticket dir does not exist: {d}", file=sys.stderr)
         return 2
+    if args.ticket_type is None:
+        args.ticket_type = ticket_type_on_file(d) or "crud-feature"
 
     skipped = SKIPS.get(args.ticket_type, set())
     missing, hollow, ok, waived = [], [], [], []

@@ -49,7 +49,11 @@ Rules (first match wins):
    → ticket_type: bugfix-regression
 
 9. jira.issue_type == "Bug"
-   → ticket_type: bugfix-small (default; user can override to bugfix-investigated)
+   → projects.<active>.manual_qc == none: ticket_type: bugfix-investigated
+     (the no-QC steps need analyze + test-cases: the PO comment, the 12 case sources, both blind passes;
+     bugfix-small skips them). Skip the `investigate` (DPS) phase when the ticket marks the root cause
+     `Confirmed` and the code read on the default branch agrees; record that in ticket_type_reason.
+   → otherwise: ticket_type: bugfix-small (default; user can override to bugfix-investigated)
 
 10. fallback
    → ticket_type: crud-feature

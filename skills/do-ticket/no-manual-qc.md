@@ -30,7 +30,9 @@ every bug that gets through (`_shared/bug-ledger-protocol.md`).
 ## A. Case sources — every source answered in `test-cases.md`
 
 `test-cases.md` gets a `## Case sources` table, one row per source id below. The verdict cell starts with
-`covered → TC-…` or `n/a — <reason, ≥ 3 words>`. `check_artifacts.py … pre-commit` blocks on a missing id
+`covered → TC-…` or `n/a — <reason, ≥ 3 words>`. Column order: **`| Id | Verdict | Source |`** — the checker reads
+the verdict from column 2, so `| Id | Source | Verdict |` reads as all unanswered.
+`check_artifacts.py … pre-commit` blocks on a missing id
 (`case-sources`). Thinking up cases from memory misses whole classes; a fixed list does not.
 
 | Id | Source | One case per … |

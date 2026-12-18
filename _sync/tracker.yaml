@@ -66,6 +66,10 @@ skills:
       - _shared/comment-protocol.md
     last_synced_commit: e42fff8
     last_synced_at: 2026-11-13
+    sync_2026_12_18:
+      synced: >
+        PARTIAL: bug-ledger-protocol "the ticket's own bug is not a row"; check_artifacts
+        ticket_type_on_file + default (+4 tests).
     sync_2026_12_15b:
       synced: >
         PARTIAL (from 878b7a3 + the red-colour fix): PO protocol - no Q means no comment of its own (P / D go
@@ -115,6 +119,15 @@ skills:
       - skills/do-ticket/triage-scoring.md
     last_synced_commit: e42fff8
     last_synced_at: 2026-11-13
+    sync_2026_12_18:
+      synced: >
+        PARTIAL: a Bug defaults to bugfix-investigated when manual_qc is none (ticket-types rule 9); Rules
+        "long steps - say it before you wait" + "never pipe a long-running start into grep"; verify 15.1 TEST:
+        read the ticket status before each new batch of TEST writes; no-manual-qc case-sources column order;
+        check_artifacts --type defaults to the ticket_type on file (+4 tests).
+      skipped: >
+        Company-only parts (an org-skill bridge and its gates), and two lines that need files this mirror
+        does not carry (an AI-first table, the AC proof step). last_synced_commit not advanced.
     sync_2026_12_15c:
       synced: >
         PARTIAL (from b03e768): NEW model-routing.md (model + effort per part of a ticket; company names,

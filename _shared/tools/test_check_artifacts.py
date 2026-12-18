@@ -934,5 +934,44 @@ class PreCommitTrapGateTests(unittest.TestCase):
         self.assertIn("MISSING  blast-radius.md", out)
 
 
+class TicketTypeOnFileTests(unittest.TestCase):
+    """With no --type, the gate used crud-feature for a bugfix-investigated ticket."""
+
+    def _dir(self, files: dict) -> Path:
+        d = Path(tempfile.mkdtemp())
+        atexit.register(shutil.rmtree, d, True)
+        for name, text in files.items():
+            (d / name).write_text(text, encoding="utf-8")
+        return d
+
+    def test_state_wins(self):
+        from check_artifacts import ticket_type_on_file
+        d = self._dir({"ticket-state.yaml": "ticket_type: bugfix-investigated\n",
+                       "ticket-context.yaml": "ticket_type: crud-feature\n"})
+        self.assertEqual(ticket_type_on_file(d), "bugfix-investigated")
+
+    def test_context_when_no_state(self):
+        from check_artifacts import ticket_type_on_file
+        d = self._dir({"ticket-context.yaml": "ticket_type: hotfix\n"})
+        self.assertEqual(ticket_type_on_file(d), "hotfix")
+
+    def test_none_when_nothing_on_file(self):
+        from check_artifacts import ticket_type_on_file
+        self.assertIsNone(ticket_type_on_file(self._dir({})))
+
+    def test_gate_header_uses_the_type_on_file(self):
+        import contextlib, io
+        import check_artifacts
+        d = self._dir({"ticket-state.yaml": "ticket_type: hotfix\n"})
+        out, argv = io.StringIO(), sys.argv
+        sys.argv = ["check_artifacts.py", str(d), "pr"]
+        try:
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+                check_artifacts.main()
+        finally:
+            sys.argv = argv
+        self.assertIn("type=hotfix", out.getvalue())
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

@@ -127,6 +127,9 @@ the live-API test skill, DB checks read-only. Make the data the case needs throu
 On `test` only a PASS passes when the case was an approved PARTIAL locally, or when `e2e_env: test-only`:
 the TEST run is then the only full run.
 No approval on file → ask now, once; a no → `SKIP` rows that need the owner's approved reason.
+**Read the ticket status before each new batch of TEST writes**, not only at the start. Past the test status
+(QC has judged it) → stop writing and tell the owner. Twice a tester moved the ticket on during our run, and we
+saw it only at the next tracker read.
 
 **Gate G-E2E** (SKILL.md phase list) is checked from this file plus the matrix in `test-cases.md`. Every
 in-scope E2E case needs a `PASS`, an approved `SKIP` or an approved `PARTIAL` row for `local` before

@@ -31,6 +31,10 @@ and the escaped count is how you learn whether the agent can be trusted without 
 | The owner, a dev, QC, the PO or a customer reports a bug after the agent's test step — on TEST, ACC, in a PR review, in a demo | `owner-test` / `owner-acc` / `qc-test` / `qc-acc` / `customer-acc` / `review` / `po` |
 | A bug on PROD that traces back to a ticket we did | `prod` |
 
+**The bug the ticket itself is about is not a row** — it is the work, not a bug our tests found. Exception: it
+traces back to a ticket we did (then it is a `prod` / escaped row on that ticket). Example: PROJ-11948 fixed a
+half-update that another team's change had left a year before: no row.
+
 The row comes first, the fix second. Root cause not known yet → write `cause: unknown` and update the row when
 it is. A FAIL caused only by test data, setup or a flaky environment is **not** a bug — no row; say so in the
 test result.

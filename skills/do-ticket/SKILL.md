@@ -493,6 +493,13 @@ part and by main session vs sub-agent. Phase 23 may run it once per ticket.
 - Append-only context: child skills never delete or mutate fields they didn't write to `ticket-context.yaml`.
 - Telemetry is append-only during the run; closed at `phase: done`.
 - **A PASS is only as good as what it measured.** Every gate that prints a verdict also prints its scope (tests run, files reviewed, rows returned). Zero measured is N/A, never PASS (FM-EMPTY-MEASUREMENT).
+- **Long steps — say it before you wait.** A step that runs more than ~5 min (full test run, stack start, local
+  analysis, a subagent) gets one line first: what runs, about how long, what comes next. A turn that ends while
+  it runs says what it waits for and when it should end. Measured: a user asked "done yet? / what are you
+  doing?" 6 times on one ticket; each was an avoidable touch.
+- **Never pipe a long-running start into `grep` / `head` / `tail`.** The services keep the pipe open, the
+  command never ends, and the run waits for a "done" that never comes (1 h 44 min lost on one ticket). Start it
+  detached, then poll its status or health URL.
 
 ---
 
