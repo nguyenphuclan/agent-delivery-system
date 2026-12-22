@@ -176,6 +176,10 @@ For each service, `effective_port = service.main_port + offset`. Used everywhere
 
 `WT_ROOT="${project.paths.worktree_base}/${TICKET_ID}"`. `mkdir -p "$WT_ROOT"`.
 
+**One setup at a time.** Every ticket's worktrees are made from the same local main clones. A git `*.lock`
+file there (`index.lock`, `shallow.lock`, `config.lock`) means another setup is running: wait 30 s and retry,
+up to 10 min, then report. **Never delete a lock file.**
+
 ### 2a. Confirm FE / static-worktree scope (mandatory gate)
 
 **Check `${project.worktree.always_be_only}` first.** When it is `true`, set
@@ -648,6 +652,7 @@ Uncommitted changes in a worktree → `git worktree remove` fails. Surface to us
 - **FE / static worktrees are opt-in only.** Ask the user first (Phase 2a) unless `always_be_only: true` answers it; default to BE-only. Only exception: an fe-only ticket follows the Phase 2a fe-only rule, with no question.
 - **Never base a worktree on `HEAD`.** Fetch, then detach at `origin/${project.base_branch}` (or resume the ticket's own branch), and verify `rev-list --count origin/<base>..HEAD` = 0 (Phase 2b). Never clone FE — and therefore never create a `node_modules` junction — without explicit confirmation.
 - **Never recursively delete a junction/symlink** (`Remove-Item -Recurse`, `rm -rf`). A `node_modules` junction points at the MAIN repo's real modules; recursing through it wipes the source. Always unlink link-only via `cmd /c rmdir <junction>` (no `/s`), then verify the target survived (Phase 9a). If unsure it's safe, leave the junction and tell the user.
+- **Never delete a git `*.lock` file** in a main clone: another setup holds it. Wait and retry (Phase 2).
 - Shared-lib worktree is ALWAYS created. All N service worktrees ALWAYS created. No "minimal" mode.
 - Mirrored layout `${WT_ROOT}/<repo-name>/` ↔ `${repos_root}/<repo-name>/` is mandatory.
 - Setup never auto-starts services. Phase 7 (start) only on user request.

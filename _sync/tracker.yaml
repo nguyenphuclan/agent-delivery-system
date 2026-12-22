@@ -119,6 +119,10 @@ skills:
       - skills/do-ticket/triage-scoring.md
     last_synced_commit: e42fff8
     last_synced_at: 2026-11-13
+    sync_2026_12_22:
+      skipped: >
+        Nothing synced: the new private work wraps a company-only org skill set (never mirrored).
+        last_synced_commit not advanced.
     sync_2026_12_18:
       synced: >
         PARTIAL: a Bug defaults to bugfix-investigated when manual_qc is none (ticket-types rule 9); Rules
@@ -275,6 +279,11 @@ skills:
       - skills/worktree-setup/SKILL.md
     last_synced_commit: e42fff8
     last_synced_at: 2026-11-13
+    sync_2026_12_22:
+      synced: >
+        PARTIAL: "one setup at a time" - a git *.lock in a main clone means another setup is running;
+        wait 30 s, retry up to 10 min, never delete a lock file (Phase 2 + Rules). The rest of that
+        commit is a company-only layout. last_synced_commit not advanced.
     sync_2026_11_13:
       synced: >
         Phase 2a fe-only exception (free main FE checkout = no worktree; busy = FE worktree only) and

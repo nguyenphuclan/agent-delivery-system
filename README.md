@@ -66,6 +66,8 @@ Full setup in [`SETUP.md`](SETUP.md). Agent entry rules in [`CLAUDE.md`](CLAUDE.
 | `skills/worktree-setup/`          | Parallel git worktrees for a multi-repo service stack, port-offset per worktree |
 | `skills/spike/`                   | Timeboxed spike ticket — answer its own questions with re-runnable evidence, draft follow-ups, write no code |
 | `skills/ticket-explain/`          | Plain-English share-doc that explains one ticket to teammates who will not build it |
+| `skills/enrich-requirements/`     | PO-proxy step: turns raw ticket text into a spec with flows, Given/When/Then criteria, edge cases and open questions |
+| `skills/promote-observations/`    | Moves lessons from the `observations.md` buffer into the right skill or project doc for good |
 | `_shared/`                        | Reusable protocol files (clarification, hypothesis, mapping, etc.) + `check-scope.py` |
 | `_shared/tools/`                  | Small Python gate tools the skills call (below) |
 | `_config/projects.yaml.template`  | Project config schema |
@@ -84,6 +86,7 @@ a command with an exit code. Each SKILL.md keeps a manual check as the fallback 
 | `check_worktree.py`         | Is a worktree safe to build in: every repo fresh against the base branch, and which of its services are running |
 | `check_flow_registries.py`  | Flow files, `flows/flow_index.yaml` and the `knowledge.md` FLOWS table agree |
 | `check_skill_frontmatter.py`| Every `SKILL.md` has YAML frontmatter that parses (no BOM, has `name` + `description`) |
+| `trial_metrics.py`          | Compares two pipelines on real tickets from session logs: wall and active time, tokens, human touches, questions asked |
 | `shared_store.py`           | Library: locked, atomic `append_lines` / `rewrite` for files several sessions write (e.g. `observations.md`) |
 
 Repo check before a commit to this repo:
