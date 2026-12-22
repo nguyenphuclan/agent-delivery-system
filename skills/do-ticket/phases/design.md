@@ -41,7 +41,7 @@ Counts the legacy surfaces the change touches, inventories the extension points 
 **arms the gates**. Counting only — **no design**. Full spec, commands and artifact shape in
 `blast-radius.md`.
 
-**Why it exists:** on PROJ-11332 four design shapes died one after another, each on a fact a grep produces
+**Why it exists:** on PROJ-2027 four design shapes died one after another, each on a fact a grep produces
 in seconds (a status field assigned in 183 places · an updater that turned out to be an upsert · a flow
 that did not exist). The design ran before the read.
 
@@ -95,7 +95,7 @@ in `test-evidence/blind-cases.md` `## Pass 1`.
   `ticket-context.e2e_env: {value, reason, criteria: {<six keys>: "yes — …"}, asked_at, approved_by,
   approved_at, quote}`. Not answered, or answered no → `local+test` applies, and G-E2E wants local rows.
   An unattended run cannot get the yes: it uses `local+test`.
-  **Why:** PROJ-11687 and PROJ-11688 pushed past a red G-E2E because a leg exists only on TEST. PROJ-11948
+  **Why:** PROJ-2040 and PROJ-2041 pushed past a red G-E2E because a leg exists only on TEST. PROJ-2045
   was a 1-file reorder with 31 real-DB integration runs and 3 caught mutants, and no local user held the
   needed permission, so the local GUI E2E could not run at all.
 - **E2E test data on TEST — ask for the write approval once, now.** Collect the `Test data on TEST` lines of
@@ -106,7 +106,7 @@ in `test-evidence/blind-cases.md` `## Pass 1`.
   {asked_at, records[], answer, answered_at}`. It does not block the build (AI-first). Not answered yet → it
   goes in the S1 print under "Waiting for the owner". Answered no → each TEST E2E case becomes a skip that
   needs the owner's approved reason at G-E2E, and the owner is told now, not at the end.
-  **Why now:** PROJ-11685 asked at the end, got "no other writes", and the TEST full flow became impossible.
+  **Why now:** PROJ-2039 asked at the end, got "no other writes", and the TEST full flow became impossible.
 
 **Confidence-gated review (Q6):**
 After plan.md written, compute summary:
@@ -195,7 +195,7 @@ is still running. A baseline is not a promise:
 
 - Print the command, the pass/fail counts, and **the name of every failure**.
 - **Record the preconditions.** A baseline captured with Docker down is blind to every DB integration test
-  while still printing a comfortable *"147 passed"* — that is what happened on PROJ-11350.
+  while still printing a comfortable *"147 passed"* — that is what happened on PROJ-2028.
 - A baseline whose failures are unnamed hides which capabilities were never exercised at all.
 
 **Gate (G-T0):** print the self-check block, then ask once. Blocking conditions:
@@ -209,7 +209,7 @@ inventory has an unexplained "fits: yes" row · frozen baseline missing or its f
 | `M1` with an open question | it was settleable — settle it, do not ask |
 | `M2-open` / `M3` with `options_count < 2` | a bare choice handed to the user |
 | `M2-absolute` with no `source` | an outside constraint becomes permanent by accident |
-| `M3` with `rounds == 0` | co-solve claimed, never run — **the PROJ-11350 failure exactly** |
+| `M3` with `rounds == 0` | co-solve claimed, never run — **the PROJ-2028 failure exactly** |
 
 **Anti-gaming:** never lower the count by **downgrading a mode**. Relabelling an `M3` as `M2-open` to dodge
 the rounds check is the severest defect here — worse than the missing round.

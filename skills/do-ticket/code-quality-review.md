@@ -204,7 +204,7 @@ is — that signal only exists if the compromises are written down.
 | 10 | **Mirror-vs-improve audit** | A "followed pattern X" decision from the plan that propagated debt instead of improving it, with no load-bearing justification (closes the loop on §A question 3) |
 | 11 | **Base-value supersession hygiene** | The diff folds a modifier straight into a base value (`deadline = deadline + extension`); or adds a superseding field (`effectiveDeadline`, `netAmount`) while the base stays unqualified and its consumers aren't repointed; or newly points a sort/filter/derivation at a base value without marking it load-bearing *(see **Base-value supersession hygiene** below)* |
 | 12 | **Smells this change introduced on purpose** | A deliberate trade with no trade recorded: state widened to `public` for one caller; mutable flag on a shared object; a static doing I/O; a string contract duplicated across BE and FE. Distinct from dimension 4, which only catches *duplication* — this catches the intentional ones. Each finding must carry **the trade** and **the cheapest fix if the trade is rejected**; a smell with a stated trade is a decision, one without is an accident |
-| 13 | **Does the fix repeat the class of bug it fixes?** | Ask it as one sentence: *if the bug was "one place carrying several meanings", does the fix create a new place carrying several meanings?* Same for "state that can drift", "a rule every caller must remember", "an event inferred instead of stored". The other 12 dimensions all look at code shape; this one looks at whether the **design** re-commits the original sin at a smaller scale. Observed on PROJ-11350: the bug was one status-reason column standing for five kinds of reason, and the fix made a new `UpdatedAt` timestamp stand for both "when it changed" and "whether the user meant it" |
+| 13 | **Does the fix repeat the class of bug it fixes?** | Ask it as one sentence: *if the bug was "one place carrying several meanings", does the fix create a new place carrying several meanings?* Same for "state that can drift", "a rule every caller must remember", "an event inferred instead of stored". The other 12 dimensions all look at code shape; this one looks at whether the **design** re-commits the original sin at a smaller scale. Observed on PROJ-2028: the bug was one status-reason column standing for five kinds of reason, and the fix made a new `UpdatedAt` timestamp stand for both "when it changed" and "whether the user meant it" |
 
 **Added 2026-08-14** — the list above judged *structure* well and *runtime* barely at all. These close
 that gap. They are as non-business as D1–D13: every one of them would be a finding whatever the
@@ -286,7 +286,7 @@ Leave two durable markers so the next agent OR human is warned *even with no pip
 in the log, and nothing in the system can say which of the two refused. So you fix one, ship it,
 and the other keeps refusing — because the evidence you had could not tell them apart.
 
-**Observed 2026-08-14 (PROJ-11255).** An open-record rule lived in two classes, both emitting the same
+**Observed 2026-08-14 (PROJ-2026).** An open-record rule lived in two classes, both emitting the same
 numeric error code with the identical text. One was updated and the other was not, and the second
 guard sat undetected across **two replans**. It was found by reading the code, not by any log, test,
 or measurement — and the only reason it was found at all is that someone went looking a third time.

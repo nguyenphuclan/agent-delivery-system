@@ -156,7 +156,7 @@ modes:
       # A multi-step LIVE harness is the same failure wearing a different coat: step 2 answers 4xx,
       # steps 3-4 run anyway, and the final assert reads a state the chain never reached. The verdict
       # line says PASS and every step printed, so nothing looks wrong. Seen twice in one round
-      # (PROJ-11332, 2026-08-21): the "put on hold" step answered 400 on a bad reason text, the record never
+      # (PROJ-2027, 2026-08-21): the "put on hold" step answered 400 on a bad reason text, the record never
       # entered ON_HOLD, so "released from hold" measured a record that was never held.
       - "multi-step live harness printed PASS while an earlier step returned >=400"
     severity: must-fix

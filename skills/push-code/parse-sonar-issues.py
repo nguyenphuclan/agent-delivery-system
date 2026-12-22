@@ -38,7 +38,7 @@ def blocked(reason, fix):
 import fnmatch
 # --exclude=<glob>[,<glob>...]: the CI workflow's sonar.exclusions. The analyzers run in the BUILD, so
 # Issues.json holds findings for files the server later drops (EF migrations, Startup.cs). Without this
-# a generated migration turned a clean change red with 49 S1192 (PROJ-8665, 2026-10-07). Same glob
+# a generated migration turned a clean change red with 49 S1192 (PROJ-2004, 2026-10-07). Same glob
 # handling as parse-new-coverage.py.
 EXCLUDES = []
 for _a in list(sys.argv[1:]):

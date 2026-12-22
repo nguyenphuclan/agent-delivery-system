@@ -21,6 +21,8 @@
 # token map lives ONLY in the private copy of this file: writing the real names here would leak
 # exactly what the map exists to remove. Also scrub real customer/queue/class names,
 # machine-specific status tables, "this machine" phrasing, and personal-preference asides.
+# 2026-12-22 full scrub: ticket numbers renumbered (PROJ-2001 ...), domain class, role, test-user,
+# party, partner and endpoint names replaced with neutral ones across the whole mirror.
 
 private_repo: ~/.claude/skills
 
@@ -407,8 +409,7 @@ skills:
       changed_vs_private: >
         project_traps reads the output root through _project_path (both config shapes, output_dir);
         the manifest comment drops the owner quote; the T-TC-02 comment uses PROJ ids and no network
-        owner names; the test-cases message points to do-ticket phases/design.md; fixture
-        OrtecClient.Send -> PlannerClient.Send.
+        owner names; the test-cases message points to do-ticket phases/design.md; a fixture client got a neutral name.
       deferred: >
         The do-ticket doc side of G-TRAPS (blast-radius.md / code-quality-review.md / phases/design.md
         `## PROD bug traps` and `## Variant axes` steps) is NOT mirrored yet; it rides on the do-ticket

@@ -69,7 +69,7 @@ instrument is what is broken.
 **Measured, not asserted:** across 13 ticket telemetry files in one project, 11 record at least one
 finding of this shape, under many different names — *"measured the wrong binary"*, *"wrong
 environment"*, *"stale process"*, *"local master stale vs origin/master"*, *"cost one wrong conclusion
-before the service log was read"*. On 2026-09-23 (PROJ-11501) it happened **four times in one
+before the service log was read"*. On 2026-09-23 (PROJ-2035) it happened **four times in one
 ticket**, and each time the published number was correct. A control caught the fifth before it
 shipped, which is the only reason that one is not on the list.
 
@@ -179,7 +179,7 @@ A skill may tighten this. **No skill may report a bare verdict.**
   build that died. Capture the runner's **exit code and its own summary line**, and do not let
   output buffering swallow them — a PowerShell `Select-Object -Last N` wrapper left a 0-byte log
   next to an 84 MB artifact, and the gate was reported green off a job that had exited 4
-  (PROJ-11416, 2026-09-15). The number happened to be right, which is the dangerous part: a
+  (PROJ-2033, 2026-09-15). The number happened to be right, which is the dangerous part: a
   correct claim on absent evidence teaches you to skip the evidence next time.
 - ❌ **A gate that cannot pass because of step ORDER.** scan-drift refresh-baseline: F-2 checked stored
   fingerprints, but real fingerprints were written only at F-3, after F-2. Ask: which step writes the thing

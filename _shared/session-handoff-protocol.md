@@ -49,11 +49,11 @@ status: ready_for_handoff      # ready_for_handoff | accepted | rejected | super
 ## Handoff: Terminate 603 bug → bugfix-investigated ticket
 
 ### One-line summary
-ServiceTask.Terminate returns HTTP 603 when source state is ON_HOLD. State machine missing the ON_HOLD → TERMINATED transition.
+ServiceOrder.Terminate returns HTTP 603 when source state is ON_HOLD. State machine missing the ON_HOLD → TERMINATED transition.
 
 ### Confirmed facts (cited)
 - Error 603 emitted from `StateMachineGuard.Reject(...)` — confirmed via grep
-- State machine table at `src/Domain/StateMachines/ServiceTaskStateMachine.cs:42` lists ACTIVE, BLOCKED, COMPLETED transitions but not ON_HOLD
+- State machine table at `src/Domain/StateMachines/ServiceOrderStateMachine.cs:42` lists ACTIVE, BLOCKED, COMPLETED transitions but not ON_HOLD
 - Affects ~15% of termination requests in production logs (last 7 days)
 - Domain rule cited: ST-LIFECYCLE-3 — ON_HOLD is a valid pre-termination state per domain spec
 
@@ -74,7 +74,7 @@ ServiceTask.Terminate returns HTTP 603 when source state is ON_HOLD. State machi
 ### Files referenced
 - {output}/domain-problem-solver/open/terminate-603-bug-2026-05-02/investigation.md
 - {output}/domain-problem-solver/open/terminate-603-bug-2026-05-02/investigation.log.md
-- src/Domain/StateMachines/ServiceTaskStateMachine.cs:42
+- src/Domain/StateMachines/ServiceOrderStateMachine.cs:42
 
 ### Telemetry signals (for /learn)
 - DPS hypothesis-protocol succeeded in 2 rounds (3 hypotheses, top one confirmed)

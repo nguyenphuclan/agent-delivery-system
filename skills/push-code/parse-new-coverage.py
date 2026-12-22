@@ -41,7 +41,7 @@ def blocked(reason, fix):
 import fnmatch
 # --exclude=<glob>[,<glob>...]: the CI's sonar.exclusions + sonar.coverage.exclusions, so files CI does
 # not measure (EF migrations, Startup.cs, generated code) are not in the denominator either. A generated
-# migration Designer once read 0/5191 here and turned a 14/14 change red (PROJ-11570, 2026-10-06).
+# migration Designer once read 0/5191 here and turned a 14/14 change red (PROJ-2037, 2026-10-06).
 EXCLUDES = []
 for _a in list(sys.argv[1:]):
     if _a.startswith("--exclude="):
@@ -137,7 +137,7 @@ if not targets:
 # PASS 2: executable / covered line sets per file
 execu = collections.defaultdict(set); covered = collections.defaultdict(set); mod = -1
 # partial = a range that ran but did not take every branch. Sonar counts each branch as a CONDITION in
-# new_coverage; this gate counts lines. PROJ-11212 (?./??) and PROJ-11939 (string switch -> hash
+# new_coverage; this gate counts lines. PROJ-2022 (?./??) and PROJ-2044 (string switch -> hash
 # jump table, 19 of 54 conditions never taken) passed here and failed CI. Counting a partial line as uncovered
 # is a RED gate (exit 1) when it drops under min_pct. It is stricter than Sonar, which gives partial credit
 # per condition: it may ask for a test CI would not need. That is fine: the fix is always more tests.

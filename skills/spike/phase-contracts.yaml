@@ -219,7 +219,7 @@ phases:
     hard_rule: >
       Decision first, questions second. A spike ordered by the ticket's question list makes its
       reader work out the decision for themselves, which is the job they asked you to do. On
-      PROJ-11503 the first draft opened on "Q-1: not answered" — the weakest fact in the
+      PROJ-2036 the first draft opened on "Q-1: not answered" — the weakest fact in the
       document, in the strongest position.
     forbidden_in_the_body: >
       The skill's own vocabulary. `Grade: proven`, "negative control", "measurement integrity",
@@ -256,13 +256,13 @@ phases:
       A spike does not create tickets. It produces drafts good enough for the PO to raise from,
       and stops there. Deciding what enters the backlog is the PO's job — a spike that files
       its own recommendations has made a prioritisation call nobody asked it for. Set on
-      PROJ-11503, 2026-09-22.
+      PROJ-2036, 2026-09-22.
     creating_is_allowed_only_when: >
       The user names the action for specific drafts in this session ("raise R-1", "raise
       R-1 and R-3"). Then, and only then, route to your team's ticket-writing skill or standard,
       link each new ticket back to the spike, and cite the evidence row it rests on.
     note_on_the_ticket_saying_otherwise: >
-      A spike ticket's own action list may read "Raise a ticket per item recommended" (PROJ-11503's
+      A spike ticket's own action list may read "Raise a ticket per item recommended" (PROJ-2036's
       A-3 does). That does not override this. The action is satisfied when the drafts are
       published where the PO can act on them — say so plainly rather than letting it read as
       unfinished work.

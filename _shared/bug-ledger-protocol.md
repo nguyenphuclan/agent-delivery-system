@@ -32,7 +32,7 @@ and the escaped count is how you learn whether the agent can be trusted without 
 | A bug on PROD that traces back to a ticket we did | `prod` |
 
 **The bug the ticket itself is about is not a row** — it is the work, not a bug our tests found. Exception: it
-traces back to a ticket we did (then it is a `prod` / escaped row on that ticket). Example: PROJ-11948 fixed a
+traces back to a ticket we did (then it is a `prod` / escaped row on that ticket). Example: PROJ-2045 fixed a
 half-update that another team's change had left a year before: no row.
 
 The row comes first, the fix second. Root cause not known yet → write `cause: unknown` and update the row when
@@ -47,8 +47,8 @@ skill is running. Write the row, then start the fix.
 ```markdown
 | Id | Date | Ticket | Found by | Env | What went wrong (one line, product words) | Caught by our tests? | Why missed | Lesson |
 |---|---|---|---|---|---|---|---|---|
-| BUG-20261215-1 | 2026-12-15 | PROJ-11700 | agent-local | local | Window end ignores the holiday list | yes — TC-12 | — | — |
-| BUG-20261216-1 | 2026-12-16 | PROJ-11700 | owner-test | TEST | Export shows UTC time, screen shows local time | **no — escaped** | no-case | pending |
+| BUG-20261215-1 | 2026-12-15 | PROJ-2042 | agent-local | local | Window end ignores the holiday list | yes — TC-12 | — | — |
+| BUG-20261216-1 | 2026-12-16 | PROJ-2042 | owner-test | TEST | Export shows UTC time, screen shows local time | **no — escaped** | no-case | pending |
 ```
 
 - **Caught by our tests?** `yes — <TC id>` when the agent's own test found it before handover. `no — escaped`

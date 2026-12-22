@@ -275,7 +275,7 @@ For each phase in the type's phase list (from `ticket-types.md`):
    - **Editing an artifact after its phase has ended** (a decision written into `plan.md`, a step removed from
      `test-cases.md`) is the same step: run `refresh` on that file in the SAME turn, with the reason (by hand:
      refresh that file's fingerprint and add a note `# refreshed <date>: <reason>` on its line). Without it the
-     next resume reads a correct, deliberate edit as drift and asks to regenerate it (PROJ-11212: 4 false
+     next resume reads a correct, deliberate edit as drift and asks to regenerate it (PROJ-2022: 4 false
      prompts). The reason lands as a comment on the fingerprint line, so a resume can tell an edit from drift.
    - Append `{phase: "<name>", completed_at: <ISO8601>}` to `ticket-context.phases_run[]`. This is the canonical telemetry format — always use this exact structure.
    - Append phase outcome to `run-telemetry.yaml.phases[]`.
@@ -331,7 +331,7 @@ measured at a 555–573k median. Tune it from your own runs.
    - **Next** — the phase that runs next and its first concrete step.
    - **Decided in chat** — each decision and its reason.
    - **Left running or moved** — background servers, a local stack, files moved aside, a branch switched in a
-     repo outside the ticket. Stop what you can; list the rest with how to undo it (PROJ-11212 moved two
+     repo outside the ticket. Stop what you can; list the rest with how to undo it (PROJ-2022 moved two
      migration files to a scratch folder — a new session that does not know breaks the DB).
    - **Waiting for the user** — each pending yes.
 2. Append `{id: S1|S2|S3|SZ, after_phase: <phase>, context_k: <tokens used / 1000, or null>, action: ended}` to
@@ -522,22 +522,22 @@ part and by main session vs sub-agent. Phase 23 may run it once per ticket.
 - **Local DB queries via MCP `postgres-local` are valuable for design.** During analyze/plan phases, fetching live config rows (e.g. existing dynamic rule JSON) instantly resolves design questions that would take much longer to derive from code alone. Use sparingly (READ-ONLY, LIMIT 10) but don't shy away from a targeted query. *(2026-05-05)*
 - **Signature-refactor test sweep (before declaring green):** when a method's signature changes (param type or an added param), the "update broken tests" step must cover TWO blind spots a direct call-site grep misses, or CI goes red after a local "green": (1) **reflection / string-name callers** — grep the method NAME as a string literal (e.g. a private-method invoke helper passing the old argument); these fail at RUNTIME (a type-conversion error), not at compile, so a build won't catch them. (2) **DB-integration test classes** (e.g. Testcontainers-backed `[TestCategory]` DB tests) that a local unit-only `--filter` run skips — they run only in CI. If your stack can spin the DB up locally, run the impacted DB classes before declaring green (it takes seconds). *(2026-06-18)*
 - **A guard that looks like the bug can be load-bearing.** Before you delete it, run the full related
-  suite and read which tests fail. That set shows what the guard really protects (PROJ-11033: a date
+  suite and read which tests fail. That set shows what the guard really protects (PROJ-2019: a date
   check also told entering a paused state apart from leaving it). If the fix breaks a passing test,
   do not edit the test to make it pass. Tests encode the spec: show the owner the trade-off and let
   them decide. *(learned 2026-06-05)*
 - **One bad pathspec aborts the whole `git add`.** If one listed path was already removed with `git rm`,
   git stages NONE of the paths. Never list a `git rm`'d path again. Always run
   `git diff --cached --name-only` and compare it with your intent BEFORE `git commit`.
-  *(learned 2026-07-06, PROJ-11172: a broken commit was pushed)*
+  *(learned 2026-07-06, PROJ-2021: a broken commit was pushed)*
 - **Before you build a new bulk recompute / backfill / data-fix endpoint, look for a scheduled job that
-  already does it** (a workflow engine job, cron), and check if it can run on demand. PROJ-11172 built a
+  already does it** (a workflow engine job, cron), and check if it can run on demand. PROJ-2021 built a
   fix endpoint and then deleted it: an existing daily job already did more. *(learned 2026-07-10)*
 - **A branch cut while you stand on another ticket's branch carries that ticket's commits.** Cut from a
   fresh base: `git checkout -b <TICKET> origin/<main>`. Before you open the PR, check that
-  `git log origin/<main>..HEAD` shows only this ticket's commits. *(learned 2026-08-28, PROJ-9449:
+  `git log origin/<main>..HEAD` shows only this ticket's commits. *(learned 2026-08-28, PROJ-2005:
   the reviewer blocked on another ticket's commit)*
 - **`_shared/check-scope.py diff <repo> <base>` measures committed work only (`<base>...HEAD`).** On an
   uncommitted build (a split run where commit comes in a later part) it says BLOCKED / 0 files. Work
   around it: `check-scope.py files $(git diff --name-only HEAD)` plus `git diff --shortstat HEAD`.
-  Idea for later: a `--worktree` flag. *(learned 2026-10-20, PROJ-7028)*
+  Idea for later: a `--worktree` flag. *(learned 2026-10-20, PROJ-2002)*

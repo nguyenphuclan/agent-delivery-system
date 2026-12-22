@@ -161,7 +161,7 @@ exactly one test case, so a bloated AC set becomes a bloated, duplicate-ridden t
   regression tests. Only behavior the ticket *changes* earns an AC / edge case / SC.
 - **Scope ACs to the change, not the domain.** Family-wide generalisations, back-fill of pre-existing rows, and
   engine/resolver internals the ticket does not alter are assumptions or out-of-scope, not ACs.
-(Observed PROJ-10240: one coexistence invariant written as 4 ACs + 2 "unchanged" guardrails-as-ACs → QC generated
+(Observed PROJ-2011: one coexistence invariant written as 4 ACs + 2 "unchanged" guardrails-as-ACs → QC generated
 duplicate + surplus-regression cases. Any later step that renders the spec for another audience can repeat this
 check as a backstop, but authoring it minimally *here* is the true fix.)
 

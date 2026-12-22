@@ -38,7 +38,7 @@ a re-read of the ticket.
    keywords). They do not answer → ask the owner now (step 4), build the rest, and mark the default you build
    on `[asked owner <date>]`. "Settled by code" means the code shows how the business works today (e.g. the
    only units in an enum). An AC example, the ticket's arithmetic or one reading of the AC text does not
-   settle a `gap`. (PROJ-11685: four such defaults — calendar days, a `created_at` fallback, a requested-date
+   settle a `gap`. (PROJ-2039: four such defaults — calendar days, a `created_at` fallback, a requested-date
    clock time, an after-hours time — were each built, tested, proved and then reversed by the owner.)
 3. **Fix now.** Every new `knowledge_miss` is promoted in this checkpoint (sections below), not at the end.
 4. **Human needed → tell the owner now**, in one batched message: the `gap` questions only, each with what

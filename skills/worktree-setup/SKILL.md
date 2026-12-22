@@ -130,7 +130,7 @@ If the tool cannot run, the whole table is the check. Any "fail" blocks work unt
 
 **The freshness check is the one that earns its keep.** A base-branch move requires refreshing
 **EVERY repo in the worktree**, not just the one being edited. A cross-repo ticket breaks the build
-from the side you did not touch: on PROJ-7251, rebasing the service left the shared lib 3 commits
+from the side you did not touch: on PROJ-2003, rebasing the service left the shared lib 3 commits
 behind, and the build failed with `CS0117 … does not contain '<Member>'` — a missing-member error
 that reads exactly like your own bug. Measured after that ticket: two *other* repos in the same
 worktree were still 7 and 1 commits behind, silently, because nothing had forced them to break.
@@ -229,7 +229,7 @@ Detached is correct and deliberate — branches are created lazily, only in repo
 that actually receive edits (keeps empty branches out of git history). What
 must never happen is detaching at **`HEAD`**.
 
-> **Why `HEAD` is wrong (caught 2026-08-26, PROJ-7251).** The main checkouts
+> **Why `HEAD` is wrong (caught 2026-08-26, PROJ-2003).** The main checkouts
 > are usually sitting on *another* ticket's branch. That day the service repos
 > were spread over three other tickets' branches, each 1–3 commits ahead of
 > `origin/<base>`. `worktree add <path> HEAD` silently based the new ticket on
@@ -426,7 +426,7 @@ Plus a compound at the bottom:
 **Copying main's `launch.json` is not enough.** Main's configs may carry only `ASPNETCORE_ENVIRONMENT`
 (main relies on default ports), so a copied file with ports rewritten still starts every worktree
 service on the MAIN port. After writing the file, check: `ASPNETCORE_URLS` count == service count,
-and no main port is left in it (PROJ-10837: 0 of 8 had it until fixed).
+and no main port is left in it (PROJ-2014: 0 of 8 had it until fixed).
 
 ### Generate `${WT_ROOT}/.vscode/tasks.json`
 
@@ -449,7 +449,7 @@ If main has a `wait: <gateway_service> ready` task that polls a hardcoded port, 
   "problemMatcher": []
 }
 ```
-(`${workspaceFolderBasename}` = the worktree root folder, which every service path under it contains — e.g. `PROJ-10996`. On non-Windows hosts substitute a `pgrep -f`/`kill` equivalent.)
+(`${workspaceFolderBasename}` = the worktree root folder, which every service path under it contains — e.g. `PROJ-2018`. On non-Windows hosts substitute a `pgrep -f`/`kill` equivalent.)
 
 After files are written, tell user:
 > *"VS Code config generated at `${WT_ROOT}/.vscode/`. Open Folder → `${WT_ROOT}` → Ctrl+Shift+D → pick **🚀 Run All [WT <TICKET_ID>, ports +<offset>]** → click play. If a build ever fails with `MSB3021 … being used by another process`, run the **🧹 Stop stale [WT] services** task (Ctrl+Shift+P → Run Task) to kill leftover app processes, then re-run. Always **Stop** (Shift+F5) before re-running to avoid it."*

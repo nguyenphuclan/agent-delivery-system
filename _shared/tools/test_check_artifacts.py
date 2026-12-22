@@ -45,7 +45,7 @@ class DropExcludedTests(unittest.TestCase):
 
 class ScopeOfTests(unittest.TestCase):
     def test_scope_line_carrying_its_own_generated_note_is_measured(self):
-        # PROJ-11212: the old rule dropped this whole line and called a real review HOLLOW.
+        # PROJ-2022: the old rule dropped this whole line and called a real review HOLLOW.
         ok, evidence = scope("# Review\n\nDiff reviewed: 77 files, +6225/-581 lines "
                              "(of these, +5267 is a generated migration designer, skimmed only)\n")
         self.assertTrue(ok, evidence)
@@ -67,7 +67,7 @@ class ScopeOfTests(unittest.TestCase):
         self.assertFalse(ok, evidence)
 
 
-# G-MATRIX + G-E2E (PROJ-11685). A crud-feature ticket owes both at pre-commit / pre-push / pr / done,
+# G-MATRIX + G-E2E (PROJ-2039). A crud-feature ticket owes both at pre-commit / pre-push / pr / done,
 # so every passing fixture below carries this filled set.
 TEST_CASES_OK = """# Test cases
 
@@ -164,7 +164,7 @@ TELEMETRY = ("ticket_type: crud-feature\nphases:\n  - {phase: plan}\n"
 
 
 class PreCommitGateTests(unittest.TestCase):
-    """PROJ-10837: pre-commit checked 2 files while verify.md demanded 5. Each test is one
+    """PROJ-2014: pre-commit checked 2 files while verify.md demanded 5. Each test is one
     file the prose calls mandatory; the gate must refuse when it is missing or hollow."""
 
     FULL = {
@@ -406,7 +406,7 @@ class PreCommitFlowGateTests(unittest.TestCase):
 
 
 class E2EGateTests(unittest.TestCase):
-    """PROJ-11685: every AC 'proven' by a shortcut, the full flow never ran, one type had no case.
+    """PROJ-2039: every AC 'proven' by a shortcut, the full flow never ran, one type had no case.
     G-MATRIX + G-E2E were prose; these prove the machine check blocks, and blocks closed."""
     run_gate = PreCommitGateTests.run_gate
     DEFAULT_PROJECTS = PreCommitGateTests.DEFAULT_PROJECTS
@@ -540,7 +540,7 @@ class E2EGateTests(unittest.TestCase):
 
 
 class TCGateTests(unittest.TestCase):
-    """G-TC (Track B): every case in test-cases.md is run and recorded. PROJ-11685: [API] cases were
+    """G-TC (Track B): every case in test-cases.md is run and recorded. PROJ-2039: [API] cases were
     tied to no run, [GUI] cases ran nowhere, and TC-09 expected 400 while the run saw 422."""
     run_gate = PreCommitGateTests.run_gate
     DEFAULT_PROJECTS = PreCommitGateTests.DEFAULT_PROJECTS
@@ -712,7 +712,7 @@ E2E_ENV_OK = ("e2e_env:\n  value: test-only\n  reason: backend only change, part
 
 
 class E2EPartialAndEnvTests(unittest.TestCase):
-    """PROJ-11687 / PROJ-11688: a leg that exists on TEST only can never PASS locally. An approved PARTIAL
+    """PROJ-2040 / PROJ-2041: a leg that exists on TEST only can never PASS locally. An approved PARTIAL
     passes on local and makes the TEST row PASS-only. e2e_env test-only drops the local row once the
     owner said yes and every criterion holds."""
     run_gate = PreCommitGateTests.run_gate
@@ -882,17 +882,17 @@ class PreCommitTrapGateTests(unittest.TestCase):
         self.assertIn("trap file is broken", out)
 
     AXES_TRAPS = TRAPS + ("### T-TC-02 — other party\n\n| Axis | Values |\n|---|---|\n"
-                          "| party | AO, PO, CO |\n| network type | fibre, coax |\n")
-    AXES_OK = ("\n## TC-04 — AO happy path\n\n## TC-05 — CO sync\n\n## Variant axes\n"
+                          "| party | RO, SO, VO |\n| network type | fibre, coax |\n")
+    AXES_OK = ("\n## TC-04 — RO happy path\n\n## TC-05 — VO sync\n\n## Variant axes\n"
                "| Axis | Value | Verdict |\n|---|---|---|\n"
-               "| party | AO | applies → TC-04 |\n| party | PO | n/a — PO cannot reach the in-task update |\n"
-               "| party | CO | applies → TC-05 |\n| network type | all | n/a — ticket reads no network field |\n")
+               "| party | RO | applies → TC-04 |\n| party | SO | n/a — SO cannot reach the inbound update |\n"
+               "| party | VO | applies → TC-05 |\n| network type | all | n/a — ticket reads no network field |\n")
     TC_02 = "| T-TC-02 | applies → TC-04, TC-05 |\n"
 
     def test_variant_axes_all_answered_passes(self):
         f = self.files(tc=self.TC + self.TC_02 + self.AXES_OK)
-        f["test-evidence/tc-results.md"] += (f"| TC-04 | API | `SlaTests.Ao` (2 passed) | local | {DEMO} | PASS |\n"
-                                             f"| TC-05 | API | `SlaTests.Co` (1 passed) | local | {DEMO} | PASS |\n")
+        f["test-evidence/tc-results.md"] += (f"| TC-04 | API | `SlaTests.Ro` (2 passed) | local | {DEMO} | PASS |\n"
+                                             f"| TC-05 | API | `SlaTests.Vo` (1 passed) | local | {DEMO} | PASS |\n")
         code, out = self.gate(f, traps=self.AXES_TRAPS)
         self.assertEqual(code, 0, out)
         self.assertIn("variant axes 5 value(s), 2 with a case", out)
@@ -903,17 +903,17 @@ class PreCommitTrapGateTests(unittest.TestCase):
         self.assertIn("no '## Variant axes' section", out)
 
     def test_party_not_named_in_ticket_still_needs_a_row(self):
-        tc = self.TC + self.TC_02 + self.AXES_OK.replace("| party | PO | n/a — PO cannot reach the in-task update |\n", "")
+        tc = self.TC + self.TC_02 + self.AXES_OK.replace("| party | SO | n/a — SO cannot reach the inbound update |\n", "")
         code, out = self.gate(self.files(tc=tc), traps=self.AXES_TRAPS)
         self.assertEqual(code, 2, out)
-        self.assertIn("party × po: no row", out)
+        self.assertIn("party × so: no row", out)
 
     def test_variant_axes_bad_rows_block(self):
         for old, new, why in (
-                ("| party | CO | applies → TC-05 |", "| party | CO | applies → TC-77 |", "no heading in the file"),
-                ("| party | CO | applies → TC-05 |", "| party | CO | applies |", "names no TC-"),
-                ("| party | CO | applies → TC-05 |", "| party | CO | ok — checked |", "is not applies"),
-                ("n/a — PO cannot reach the in-task update", "n/a — no", "3+ words"),
+                ("| party | VO | applies → TC-05 |", "| party | VO | applies → TC-77 |", "no heading in the file"),
+                ("| party | VO | applies → TC-05 |", "| party | VO | applies |", "names no TC-"),
+                ("| party | VO | applies → TC-05 |", "| party | VO | ok — checked |", "is not applies"),
+                ("n/a — SO cannot reach the inbound update", "n/a — no", "3+ words"),
                 ("| network type | all | n/a — ticket reads no network field |",
                  "| network type | all | applies → TC-04 |", "only 'n/a")):
             tc = self.TC + self.TC_02 + self.AXES_OK.replace(old, new)

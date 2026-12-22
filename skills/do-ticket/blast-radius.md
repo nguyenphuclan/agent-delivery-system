@@ -6,7 +6,7 @@ description: Phase 8.7 — count the legacy surfaces a change will touch, invent
 # Phase 8.7 — `blast-radius`
 
 Runs **after** `test-cases` (8) and **before** `plan` (9). It exists because the design kept running before
-the code facts arrived: on PROJ-11332 four design shapes died one after another, each on a fact that a grep
+the code facts arrived: on PROJ-2027 four design shapes died one after another, each on a fact that a grep
 would have produced in seconds.
 
 ## The one law
@@ -44,12 +44,12 @@ One row per surface, each with **the exact command** that produced the number, s
 
 | What to count | Why it decides the design |
 |---|---|
-| **write sites** of every field / status / flag the change touches | anything opt-in gets missed. PROJ-11332: `Status` assigned in **183 places / 66 files** → an opt-in guard cannot work |
-| **creation paths** of each entity touched, **and which are upserts** | PROJ-11332: `BundleOrderUpdater` is an upsert (`Id == 0` create / `Id != 0` update), so a stamp written there re-pins old rows — the exact thing one of the ACs forbade |
-| **callers** of each method whose signature or behaviour moves | PROJ-11350: `ReasonHistoryWriter` had exactly **1** caller, which collapsed the claim that the partner plugin was out of scope |
-| **readers** of each field whose meaning moves | PROJ-11350: dropping two entries from the history renderer's simple-field list changes rendering for **every** record category at once |
-| **audit / tracker writers already on the touched save path** | PROJ-11350 escape E1: the existing `OrderUpdater.Update` already staged audit rows, so a second pass wrote duplicates |
-| **who legitimately goes over a NEW restriction** (rate limit, size limit, validation, permission) | FE loops over a create endpoint, service-to-service callers, bulk imports. PROJ-10837 checked busy screens for the general limit, not the new per-minute limit on a create endpoint that dozens of FE actions call (same shape as an earlier attachment-limit ticket) |
+| **write sites** of every field / status / flag the change touches | anything opt-in gets missed. PROJ-2027: `Status` assigned in **183 places / 66 files** → an opt-in guard cannot work |
+| **creation paths** of each entity touched, **and which are upserts** | PROJ-2027: `BundleOrderUpdater` is an upsert (`Id == 0` create / `Id != 0` update), so a stamp written there re-pins old rows — the exact thing one of the ACs forbade |
+| **callers** of each method whose signature or behaviour moves | PROJ-2028: `ReasonHistoryWriter` had exactly **1** caller, which collapsed the claim that the partner plugin was out of scope |
+| **readers** of each field whose meaning moves | PROJ-2028: dropping two entries from the history renderer's simple-field list changes rendering for **every** record category at once |
+| **audit / tracker writers already on the touched save path** | PROJ-2028 escape E1: the existing `OrderUpdater.Update` already staged audit rows, so a second pass wrote duplicates |
+| **who legitimately goes over a NEW restriction** (rate limit, size limit, validation, permission) | FE loops over a create endpoint, service-to-service callers, bulk imports. PROJ-2014 checked busy screens for the general limit, not the new per-minute limit on a create endpoint that dozens of FE actions call (same shape as an earlier attachment-limit ticket) |
 
 Reference commands for a C# service (adapt the names, keep the shape):
 
@@ -75,7 +75,7 @@ grep -rn "\.<Field>" --include="*.cs" src/<Service>/ | grep -v "\.<Field>\s*=[^=
 everyone else runs?** In legacy the binding constraint is not SOLID purity — it is **OCP at the boundary**.
 
 > **Hard rule:** *"rather than adding infrastructure"* is **not a valid reason** until this inventory is on
-> disk **and empty.** On PROJ-11332 that sentence chose the shape for the whole ticket, and it was factually
+> disk **and empty.** On PROJ-2027 that sentence chose the shape for the whole ticket, and it was factually
 > wrong — four save-time interceptors were already registered in the project's DbContext setup.
 
 Enumerate, for the touched service:
@@ -115,13 +115,13 @@ drift.
 
 > **Is there a marker — a flag, a column, a version — that lets an existing row keep its old behaviour?**
 
-- **Yes** (PROJ-11332's `FlowVersion` pin) → **G4 arms**: prove that with the marker absent, execution takes
+- **Yes** (PROJ-2027's `FlowVersion` pin) → **G4 arms**: prove that with the marker absent, execution takes
   the identical old branch.
-- **No** (PROJ-11350 had no marker at all) → record `no_marker: true` **as a finding**. Every row changes on
+- **No** (PROJ-2028 had no marker at all) → record `no_marker: true` **as a finding**. Every row changes on
   the same deploy, there is nothing to grandfather, and the whole proof burden moves onto G3 plus a
   per-category regression.
 
-Nobody wrote this down on PROJ-11350, and it is the largest structural difference between the two tickets.
+Nobody wrote this down on PROJ-2028, and it is the largest structural difference between the two tickets.
 
 ## Artifact shape
 

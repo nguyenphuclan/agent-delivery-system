@@ -262,8 +262,8 @@ EXP-1  Build scope vector from clarification answers + user's original problem:
          - components: project-specific component names mentioned (e.g. Service, Fulfillment)
          - keywords_from_problem: lowercase ≥4-char tokens from problem statement
          - keywords_from_clarification: lowercase ≥4-char tokens from all clarification answers
-         - mentioned_classes: ProperCase identifiers in problem + answers (e.g. "SyncAcInfoJobQueueFlow")
-         - mentioned_queues: UPPER_SNAKE_CASE tokens (e.g. "SYNC_AC_INFO_JOB", "Notification")
+         - mentioned_classes: ProperCase identifiers in problem + answers (e.g. "SyncGeoInfoJobQueueFlow")
+         - mentioned_queues: UPPER_SNAKE_CASE tokens (e.g. "SYNC_GEO_INFO_JOB", "Notification")
          - mentioned_entities: from cached_entities in 5a Domain Mapping result
          - mentioned_repos: any token matching {project_docs}/code/domain_index.yaml services map
 
@@ -596,7 +596,7 @@ This folder is the **session workspace** — other skills (do-ticket, jira-to-re
 
 ### [round-04] Domain Mapping
 **Cited:** ST-LIFECYCLE-3 (Tier 1 quickref hit)
-**Entities:** ServiceTask
+**Entities:** ServiceOrder
 
 ### [round-05] Hypotheses
 1. ... [confidence: Likely]

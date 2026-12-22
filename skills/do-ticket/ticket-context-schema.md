@@ -105,7 +105,7 @@ flow_gate:
   risky_flows: []                   # subset: health != ok, known_gates, or complexity high
 
 # Set by analyze-requirements
-domain_entities_in_scope: []        # ["ServiceTask", "Contractor"]
+domain_entities_in_scope: []        # ["ServiceOrder", "Contractor"]
 complexity_flags: []                # ["multi-entity", "cross-service", "state-machine"]
 
 # Set by invariant-check (pre-mode)
@@ -190,7 +190,7 @@ decisions: []
 #   M1 with an open question               -> it was settleable; settle it, do not ask
 #   M2-open / M3 with options_count < 2    -> a bare choice handed to the user
 #   M2-absolute missing source             -> an outside constraint becomes permanent by accident
-#   M3 with rounds == 0                    -> co-solve claimed, never run. This is the PROJ-11350
+#   M3 with rounds == 0                    -> co-solve claimed, never run. This is the PROJ-2028
 #                                             failure: the plan's own section said ORM change
 #                                             tracking could not do this, then it was built on ORM
 #                                             change tracking with 0 rounds recorded.

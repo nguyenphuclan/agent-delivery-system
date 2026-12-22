@@ -210,7 +210,7 @@ contracts:
       picking a shape here is the defect the phase exists to stop.
     hard_rule: >
       "rather than adding infrastructure" is not a valid reason until the extension-point inventory is on
-      disk AND empty. On PROJ-11332 that sentence chose the shape for the whole ticket and was factually
+      disk AND empty. On PROJ-2027 that sentence chose the shape for the whole ticket and was factually
       wrong — the project already registered several save-time interceptors in its DbContext setup.
 
   plan:                                 # Phase 9
@@ -374,7 +374,7 @@ contracts:
     runs_a_command: >
       Runs the frozen tests BEFORE any code change. Records cmd + pass/fail counts + THE NAME OF EVERY
       FAILURE + preconditions (e.g. docker_running). A baseline with unnamed failures hides which
-      capabilities were never exercised — PROJ-11350 printed "147 passed" while blind to every DB
+      capabilities were never exercised — PROJ-2028 printed "147 passed" while blind to every DB
       integration test because Docker was down.
     user_gate:
       "G-T0 — print the self-check block, ask once. The user approves a PREDICATE, not a plan."
@@ -452,7 +452,7 @@ contracts:
     # A run that matched zero tests (mistyped --filter, wrong test project, DB-integration
     # classes excluded by the local filter) exits 0, so the agent wrote PASS truthfully and
     # phases 13 → 16 all unlocked on a measurement that never happened.
-    # Burned for real: PROJ-11098 — local green, CI red (reflection callers + Postgres
+    # Burned for real: PROJ-2020 — local green, CI red (reflection callers + Postgres
     # integration classes never ran locally).
     # A count cannot be faked the way a verdict can. Gate on the count.
     # ---------------------------------------------------------------------------------------
@@ -584,7 +584,7 @@ contracts:
       - "strategy = skip"
       - "ticket_type ∈ {doc-only}"
 
-  e2e:                                  # Phase 15.1 — the full flow through real entry points (PROJ-11685)
+  e2e:                                  # Phase 15.1 — the full flow through real entry points (PROJ-2039)
     skill: do-ticket internal (GUI steps via your GUI test tool, API via the live-API test skill)
     full_spec: phases/verify.md § Phase 15.1
     run_when: "the type's list has test-cases; local after api-test, TEST again after deploy (Phase 23)"

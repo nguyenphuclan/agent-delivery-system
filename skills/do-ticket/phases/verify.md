@@ -82,7 +82,7 @@ every repo the case touched). No code ran (a pure SQL read, a doc check) → `n/
 Commit blocks. At `pre-commit`, `pre-push` and `pr` the gate finds the repo (ticket-state `worktree_paths`, else
 `<repos_root>/<repo>`) and marks the row **stale** when a code commit (not `*.md`) follows that sha on the
 ticket branch (else HEAD): run the case again and add a new row. It sees commits only, so after an
-uncommitted edit run Track B again before `commit`. (PROJ-11685: 9 rule changes were committed after the
+uncommitted edit run Track B again before `commit`. (PROJ-2039: 9 rule changes were committed after the
 Track B run and the old PASS rows still counted.)
 
 **Gate G-TC (SKILL.md phase list)** blocks `commit` (16) until every case has a row and none is FAIL, PARTIAL,
@@ -94,7 +94,7 @@ Runs the `## E2E track` of `test-cases.md`, case by case, on the local stack (en
 every type whose list has `test-cases`. **`e2e_env: test-only`** (set at `plan` with the owner's yes,
 `design.md`): skip the local run; the cases run on TEST after deploy (below), and each needs a TEST PASS.
 A local run you do anyway still counts: a FAIL or an unapproved PARTIAL there blocks.
-PROJ-11685 had 0 E2E cases: each AC was proven by a shortcut
+PROJ-2039 had 0 E2E cases: each AC was proven by a shortcut
 (rule made through the admin API, an EXISTING record recalculated), each was recorded PASS, and the full flow
 — configure in the GUI → create a record → read the stored result — never ran on any environment.
 
@@ -115,7 +115,7 @@ the live-API test skill, DB checks read-only. Make the data the case needs throu
 - `PARTIAL — <missing leg> — approved by <owner>, <date>` — `local` only, and only for a leg that exists
   only on TEST (an external system that is a stub locally, a permission no local user holds). Name the leg.
   It passes the local gate; that case's `test` row must then be a PASS before `done` — no SKIP there.
-  Entry points and evidence are needed, as for a PASS. (PROJ-11687, PROJ-11688: an external partner system leg.)
+  Entry points and evidence are needed, as for a PASS. (PROJ-2040, PROJ-2041: an external partner system leg.)
 - `FAIL` — the check did not match → FM-SILENT-API-BUG → back to `implement`. **A FAIL caused by product code
   is a bug: write its row in the bug ledger and `test-evidence/bug-log.md` first, then fix**
   (`_shared/bug-ledger-protocol.md`). Test data or setup only → no row.

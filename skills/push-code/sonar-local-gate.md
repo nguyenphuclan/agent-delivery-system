@@ -33,13 +33,13 @@ The single source of truth is the repo's Sonar CI workflow — read it and extra
 
 ### Hard rules first — each one has produced a false green on a real run
 
-Rules (a)–(c) come from PROJ-11239, (d)–(e) from PROJ-11249, (f) from PROJ-11416. All six share one
+Rules (a)–(c) come from PROJ-2023, (d)–(e) from PROJ-2025, (f) from PROJ-2033. All six share one
 shape: **the gate printed a confident, non-zero-looking number over something it had not actually
 measured.**
 
 **(f) One `begin`, then exactly ONE build. A failed build poisons `Issues.json`.** The scanner writes every
 build in the directory into the same `.sonarqube/out`, and compile errors land there as rule ids like any
-finding. On PROJ-11416 a Release build died with 10k `CS0246`/`CS0234` (outside Debug the repo references
+finding. On PROJ-2033 a Release build died with 10k `CS0246`/`CS0234` (outside Debug the repo references
 `Acme.Shared` as a NuGet package from a private feed that needs credentials the local run did not have); the
 Debug build that followed was clean, but the parse still reported those dead errors against the changed
 file. Cleaning by hand does not save you either — `Remove-Item .sonarqube -Recurse` fails on locked
@@ -54,7 +54,7 @@ file. Cleaning by hand does not save you either — `Remove-Item .sonarqube -Rec
 `git diff -U0 <base>...HEAD` — **committed only** — while `Issues.json` and `coverage.xml` carry line numbers
 from the build of the **working tree**. With uncommitted edits the two sides describe different files, so
 findings get pinned to the wrong lines: they flicker in and out of "new" between runs, and a brand-new
-**untracked** file is invisible to the diff entirely — neither gated nor counted in coverage. On PROJ-11239
+**untracked** file is invisible to the diff entirely — neither gated nor counted in coverage. On PROJ-2023
 that silently excluded a fully-covered new service and reported 78.4% when the real number was 82.9%.
 **So: commit → confirm `git status` is clean (ignoring `.sonarqube/` + `coverage.xml`) → then begin/build/
 collect/parse.** If a gate goes red, fix, commit again, re-measure. Amending is fine before the push.
@@ -82,7 +82,7 @@ leaves the previous binaries in place, and the test step prints a full, confiden
 **for code that does not compile**. Nothing in the two parsers catches this: `Issues.json` and
 `coverage.xml` look plausible, the counts are non-zero, and the gate goes green over a phantom.
 
-Observed 2026-08-03 (PROJ-11249): a branch freshly cut from `master` failed to build with
+Observed 2026-08-03 (PROJ-2025): a branch freshly cut from `master` failed to build with
 `CS1061`/`CS0117`, and the same command block reported 43 tests passed from the previous branch's DLLs.
 
 So: **read the build result before running or trusting any test count.** Require a literal `0 Error(s)` /
@@ -151,7 +151,7 @@ python parse-new-coverage.py <repo> <base_ref> coverage.xml 80 .test \
 ```
 
 **Always pass `--exclude=` with the CI's exclusion globs.** Without it, files CI never measures (EF
-migrations, generated code) land in the denominator. Measured 2026-10-07 on `acme-idp` (PROJ-11570): no
+migrations, generated code) land in the denominator. Measured 2026-10-07 on `acme-idp` (PROJ-2037): no
 flag → `14/5225 = 0.3%`, exit 1 (a 5 211-line migration Designer); with the CI globs → `14/14 = 100%`,
 exit 0, "3 file(s) excluded". The output names every excluded file as NOT EXAMINED — read that list; a
 production file in it means the glob is too wide.
@@ -171,7 +171,7 @@ Two helper scripts live in this skill dir; both take `<repo> <base_ref>` and rea
    python parse-sonar-issues.py <repo> <base_ref> --exclude="<the CI workflow's sonar.exclusions>"
    ```
    **Always pass `--exclude=`.** The analyzers run in the build, so `Issues.json` also holds findings for
-   files the server drops (EF migrations). Without it, PROJ-8665 read 49 `S1192` in a generated
+   files the server drops (EF migrations). Without it, PROJ-2004 read 49 `S1192` in a generated
    migration as new-code issues; with it, 0. The `NOT EXAMINED` line names every excluded file — check
    no production file is in it.
 
@@ -221,7 +221,7 @@ don't imply it passed.
 
 The parser asks *"is the issue's reported line among the diff's added lines?"*. The server asks *"did this
 issue exist before?"*, and it treats a **relocated** line as changed. So the gate can print `0 on new lines`
-while CI reports new issues. Both cases hit on PROJ-11239:
+while CI reports new issues. Both cases hit on PROJ-2023:
 
 | Blind spot | What happened |
 |---|---|
@@ -269,4 +269,4 @@ SonarQube check passed — confirming the local red was the false one.
 - **Coverage exclusions** from §2 are honored by the scanner during collection; the coverage parser only looks at production diff lines, so excluded infra files never enter the denominator.
 - **A one-line edit inside a legacy method with an old `S3776` counts as new code** ("member body changed").
   If the edit is not needed, restore the base branch's text for that line; that cleared it. Refactoring the
-  method instead adds uncovered new lines (2026-10-21, PROJ-7028).
+  method instead adds uncovered new lines (2026-10-21, PROJ-2002).

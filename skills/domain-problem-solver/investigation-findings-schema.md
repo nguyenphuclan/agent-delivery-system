@@ -37,7 +37,7 @@ strategy_used: bug-trace
 ---
 
 ## Title
-ServiceTask.Terminate returns 603 for ON_HOLD source state
+ServiceOrder.Terminate returns 603 for ON_HOLD source state
 
 ## One-line summary
 State machine table is missing the ON_HOLD → TERMINATED transition; service rejects with 603.
@@ -50,7 +50,7 @@ State machine table is missing the ON_HOLD → TERMINATED transition; service re
 
 ## Top hypothesis (with falsification trail)
 **[CONFIRMED] State machine table missing ON_HOLD → TERMINATED transition**
-- Falsification test: `rg "ON_HOLD" src/Domain/StateMachines/ServiceTaskStateMachine.cs` → no match
+- Falsification test: `rg "ON_HOLD" src/Domain/StateMachines/ServiceOrderStateMachine.cs` → no match
 - Confirmation: code-side scan recommended at implement phase to verify state map
 
 ## Hypotheses considered and refuted
@@ -59,7 +59,7 @@ State machine table is missing the ON_HOLD → TERMINATED transition; service re
 
 ## Domain knowledge applied
 - Cited rules: ST-LIFECYCLE-3
-- Entities involved: ServiceTask (primary)
+- Entities involved: ServiceOrder (primary)
 - Cross-project: not needed (single-service issue)
 
 ## Open assumptions (verify before / during implement)
@@ -77,7 +77,7 @@ State machine table is missing the ON_HOLD → TERMINATED transition; service re
 - Audit log format harmonization (raised as ST-AUDIT-1 follow-up)
 
 ## Files referenced
-- src/Domain/StateMachines/ServiceTaskStateMachine.cs (line 42 — state map)
+- src/Domain/StateMachines/ServiceOrderStateMachine.cs (line 42 — state map)
 - src/Domain/StateMachines/StateMachineGuard.cs (error 603 emission point)
 - public-project-docs/<project>/domain/_quickref.yaml (ST-LIFECYCLE-3)
 
@@ -232,7 +232,7 @@ One row per trigger path that does NOT reach the flow's expected effect.
 
 | Gap ID | Flow | Trigger | Drop location | Drop mechanism | Severity |
 |--------|------|---------|---------------|----------------|----------|
-| G-1 | reassignment | 3rd-party API update | api-service/ExternalApiRouter.cs:354 | silent-overwrite (PROJ-10867 lock-in) | critical |
+| G-1 | reassignment | 3rd-party API update | api-service/ExternalApiRouter.cs:354 | silent-overwrite (PROJ-2015 lock-in) | critical |
 | G-2 | reassignment | 3rd-party API update | api-service/AssignmentSetter.cs:107 | conditional-guard (isExistOutboundOrder) | high |
 
 ## Decisions

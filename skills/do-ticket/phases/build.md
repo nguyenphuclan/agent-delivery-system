@@ -40,7 +40,7 @@ A bare file name here (`blast-radius.md`, `triage-scoring.md`, …) is a do-tick
 pass by finding the string `Regression check: PASS` inside a markdown file the agent had just written
 itself — so a run that matched **zero tests** (mistyped `--filter`, wrong test project, DB-integration
 classes cut by the local filter) exited 0, the agent wrote `PASS` truthfully, and phases 13→16 all unlocked
-on a measurement that never happened. That is exactly PROJ-11098: local green, CI red, because the
+on a measurement that never happened. That is exactly PROJ-2020: local green, CI red, because the
 reflection callers and the Postgres integration classes never ran locally.
 
 A count cannot be faked the way a verdict can. `implement-summary.md` must carry the runner's line:

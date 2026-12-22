@@ -25,7 +25,7 @@ Phase numbers below match the canonical enumeration in `do-ticket/SKILL.md` (§ 
 3b. **`plan.md` is under the same never-overwrite rule when the SHAPE changes.** Copy the current file to
    `plan-v<N>.md` first (N = the count of shapes tried, starting at 1), then write the new shape into
    `plan.md`. The step-3 rule was written for update cycles only, so a shape swap slipped past it and
-   overwrote the plan wholesale — seen on PROJ-11350, where the rejected option-C plan survived only
+   overwrote the plan wholesale — seen on PROJ-2028, where the rejected option-C plan survived only
    in git history. **A `## Options considered` table is worthless once the rejected shape is unreadable:**
    the reader cannot check whether it was rejected for a real reason, or just for the newest opinion. Each
    `plan-v<N>.md` keeps its own header line: `Superseded by plan-v<N+1> — <the fact that killed this shape>`.
@@ -52,14 +52,14 @@ user override of the plan's shape. `phases/build.md` Phase 11 points here rather
 **The teeth:** *"follows the existing code"* with **no file named** is not a follow — it is a decision nobody
 has looked at. **No name → it is a DECISION.** Same shape as the 8.7 rule that an inventory row marked "no"
 must say why. The default leans to the expensive side on purpose: guessing wrong that way costs time, and
-guessing wrong the other way costs what PROJ-11350 lost.
+guessing wrong the other way costs what PROJ-2028 lost.
 
 **Why here and not at classify (Phase 2).** Phase 2 has only the ticket text, and ticket text lies.
-PROJ-11350 is `issue_type: Bug` with no "regression" in the title, so the classify rules make it
+PROJ-2028 is `issue_type: Bug` with no "regression" in the title, so the classify rules make it
 `bugfix-small` — a one-page lite plan and no `analyze`, for a change that replaced the change-history
 mechanism across three record types. Correct by the rules, wrong in every way that mattered. At replan
 the evidence exists: the code has been touched, something has failed, and the counts are on disk.
 
 **It runs more than once.** A type promotion is one-way and fires once. This question is asked at every
-replan — PROJ-11350 replanned twice, and neither time produced an options table until the user asked for
+replan — PROJ-2028 replanned twice, and neither time produced an options table until the user asked for
 one.

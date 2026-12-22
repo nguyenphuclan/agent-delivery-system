@@ -75,7 +75,7 @@ Anything the loop concluded without explicit user confirmation is an **assumptio
 
 ```
 **Assumption (not user-confirmed):** Termination only applies to status=ACTIVE tasks.
-*Source: domain_index.yaml entity:ServiceTask*
+*Source: domain_index.yaml entity:ServiceOrder*
 ```
 
 Output stage MUST list assumptions visibly so user can correct them.

@@ -208,7 +208,7 @@ hear about it. So the screen can keep showing a time that is no longer true.
 
 - `AppointmentPicker` — where we choose between the two appointment fields.
 - `PlanWindowWriter` — where `plan window` is written.
-- Spike PROJ-1240 covers what the customer sees.
+- Spike PROJ-2001 covers what the customer sees.
 ```
 
 ---

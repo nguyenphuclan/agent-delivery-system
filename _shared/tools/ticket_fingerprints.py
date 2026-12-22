@@ -7,7 +7,7 @@
 Why this exists. A phase stores `fingerprints.<artifact>_sha` in ticket-context.yaml when it ENDS. The run
 then keeps editing some artifacts on purpose -- a decision added to plan.md, a removed step in test-cases.md
 -- and nothing re-fingerprinted them. On resume the stale-fingerprint sweep (phases/start.md, Phase 0) saw 4 "changed"
-files and would have asked 4 times whether to regenerate work that was correct (PROJ-11212). A rule saying
+files and would have asked 4 times whether to regenerate work that was correct (PROJ-2022). A rule saying
 "remember to update the fingerprint" was already in SKILL.md and did not bind, so the edit step now runs this.
 
 refresh  writes the current sha of each named file into `fingerprints:` (inserting the key if missing) and
@@ -81,7 +81,7 @@ def check(ticket_dir: Path) -> int:
         now = sha(f)
         stored = m.group("val")
         # A full 64-char sha256 (older runs, other tools) of the same bytes starts with our
-        # 16-char form; only the length differs, so compare on the shorter one (PROJ-10837).
+        # 16-char form; only the length differs, so compare on the shorter one (PROJ-2014).
         if stored[:len(now)] == now or now[:len(stored)] == stored:
             print(f"  ok        {key:34} {f.name}")
         else:

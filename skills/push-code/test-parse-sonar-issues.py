@@ -2,7 +2,7 @@
 """Red-first test for parse-sonar-issues.py rule-id gating.  Run: python test-parse-sonar-issues.py
 
 Exists because the gate once printed "0 issues on new lines" over two real CS1573 that CI then
-raised (PROJ-11247, 2026-08-05). The cause was a PREFIX WHITELIST: the parser kept S#### and
+raised (PROJ-2024, 2026-08-05). The cause was a PREFIX WHITELIST: the parser kept S#### and
 CA#### and dropped everything else in silence, so a rule shape nobody had listed was invisible.
 
 Proven red first: against the pre-fix parser case 1 returns 0 (a false green); against the current

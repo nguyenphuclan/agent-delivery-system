@@ -61,11 +61,11 @@ AI has clear source for the decision:
 
 AI proposes answer + source + confidence + risk-if-wrong. User reviews top-3 ranked by risk, **bulk-accepts the rest**.
 
-Examples (for "add sub-status to ServiceTask"):
-- "Transition rules for sub-status?" → AI: "Same as parent status — admin role, audit logged. Source: ServiceTaskStatusTransition.cs + 5/5 similar enums."
-- "Where does the new field live?" → AI: "ServiceTask.SubStatus column, nullable, indexed if filtered. Source: pattern in 4 existing status fields."
+Examples (for "add sub-status to ServiceOrder"):
+- "Transition rules for sub-status?" → AI: "Same as parent status — admin role, audit logged. Source: ServiceOrderStatusTransition.cs + 5/5 similar enums."
+- "Where does the new field live?" → AI: "ServiceOrder.SubStatus column, nullable, indexed if filtered. Source: pattern in 4 existing status fields."
 - "Should it be in the audit log?" → AI: "Yes — every status field in this project is audited. Source: 6/6 audit_log entries cover status changes."
-- "DTO mapping?" → AI: "Standard Entity↔DTO map per AutoMapper convention. Source: ServiceTaskMapper.cs."
+- "DTO mapping?" → AI: "Standard Entity↔DTO map per AutoMapper convention. Source: ServiceOrderMapper.cs."
 
 ### `gray_zone` — Could go either way (target: 1-3 items)
 

@@ -43,7 +43,7 @@ class FingerprintTests(unittest.TestCase):
         self.assertIn("unmapped  projects_yaml_sha", out)
 
     def test_full_length_sha_of_the_same_file_is_not_drift(self):
-        # PROJ-10837: a run (and older tickets) stored the full 64-char sha256; the tool
+        # PROJ-2014: a run (and older tickets) stored the full 64-char sha256; the tool
         # stores 16. Same file, same hash -- only the length differs -- must read as clean.
         import hashlib
         full = hashlib.sha256((self.d / "plan.md").read_bytes()).hexdigest()

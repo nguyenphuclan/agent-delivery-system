@@ -74,7 +74,7 @@ EXCLUDED_LINE_RE = re.compile(r"\b(?:excluded|generated|ignored|skipped|not\s+re
 BARE_NUM_RE = re.compile(r"(?<![A-Za-z0-9_])(\d[\d,]*)(?![A-Za-z0-9_])")
 CODE_SPAN_RE = re.compile(r"`[^`]*`")
 
-# PROJ-11685: every AC was "proven" through shortcuts, the full flow never ran on any env, and one
+# PROJ-2039: every AC was "proven" through shortcuts, the full flow never ran on any env, and one
 # type had no case. G-MATRIX + G-E2E (do-ticket SKILL.md phase list) were prose; these entries are the gate.
 E2E_RESULTS = "test-evidence/e2e/e2e-results.md"
 _MATRIX = ("test-cases.md", "G-MATRIX: '## Variant matrix' with no empty cell + '## E2E track' with an [E2E] case "
@@ -87,14 +87,14 @@ E2E_DONE = [
     _MATRIX,
     (E2E_RESULTS, "G-E2E: every E2E case on local AND test, or a test PASS alone with e2e_env test-only (do-ticket 15.1 / 23)", "e2e-done"),
 ]
-# Track B: every case in test-cases.md is RUN, not only the ACs. PROJ-11685: [API] cases were tied
+# Track B: every case in test-cases.md is RUN, not only the ACs. PROJ-2039: [API] cases were tied
 # to no run, [GUI] cases ran nowhere, nothing mapped TC -> run -> result.
 TC_RESULTS = "test-evidence/tc-results.md"
 _TC = (TC_RESULTS, "G-TC: every TC of test-cases.md has a row; none FAIL / PARTIAL / stale / unapproved SKIP "
        "(do-ticket 15b, Track B)", "tc-results")
 
 REQUIRED = {
-    # PROJ-10837: this list held 2 files while phases/verify.md called 5 mandatory, so the
+    # PROJ-2014: this list held 2 files while phases/verify.md called 5 mandatory, so the
     # gate printed PASS over a run with no telemetry, no regression count and no evidence.
     "pre-commit": [
         ("code-quality-review.md", "the diff-scoped quality review (do-ticket 13.5)", True),
@@ -297,8 +297,8 @@ def traps_answered(path: Path, measure: str, traps: Path) -> tuple[bool, str]:
 
 
 # T-TC-02: the Variant matrix rows are the types the ticket NAMES. The PROD bugs came from the ones it
-# did not name: another party (PROJ-11410 one operator role only, PROJ-11725 another role's export),
-# another network type (PROJ-11395) or another network owner (PROJ-11640). The trap file lists the axis
+# did not name: another party (PROJ-2032 one operator role only, PROJ-2043 another role's export),
+# another network type (PROJ-2031) or another network owner (PROJ-2038). The trap file lists the axis
 # values; test-cases.md answers every value, named in the ticket or not.
 AXES_SECTION_RE = re.compile(r"variant\s+axes\b", re.I)
 
@@ -591,7 +591,7 @@ DASH = r"(?:—|–|--|\s-\s)"
 OUT_OF_SCOPE_RE = re.compile(r"^out[\s-]of[\s-]scope\s*:\s*(\S.*?)\s*" + DASH + r"\s*(\S.*)$", re.I)
 NA_RE = re.compile(r"^n/a\s*:\s*\S", re.I)
 SKIP_APPROVED_RE = re.compile(r"^SKIP\s*" + DASH + r"\s*(\S.*?)\s*" + DASH + r"\s*approved\s+by\s+(\S.*)$", re.I)
-# PROJ-11687 + PROJ-11688: a leg that only exists on TEST (a 3rd-party leg, an external partner system) can never
+# PROJ-2040 + PROJ-2041: a leg that only exists on TEST (a 3rd-party leg, an external partner system) can never
 # be PASS locally, and the gate was pushed past twice. `PARTIAL — <missing leg> — approved by <owner>, <date>`
 # passes on `local` only; that case's `test` row must then be a real PASS before `done` (no SKIP there).
 PARTIAL_APPROVED_RE = re.compile(r"^PARTIAL\s*" + DASH + r"\s*(\S.*?)\s*" + DASH + r"\s*approved\s+by\s+(\S.*)$", re.I)
@@ -846,7 +846,7 @@ def tc_cases(text: str) -> set[str]:
     return found
 
 
-# PROJ-11685: 9 rule changes were committed after the Track B run, and the old PASS rows still
+# PROJ-2039: 9 rule changes were committed after the Track B run, and the old PASS rows still
 # counted. A PASS row now names the code it ran on (`repo@sha`); a later code commit makes it stale.
 COMMIT_TOKEN_RE = re.compile(r"([A-Za-z0-9._-]+)@([0-9a-fA-F]{7,40})(?![0-9a-zA-Z])")
 NO_CODE_RE = re.compile(r"^n/?a\s*[—–-]+\s*\S", re.I)
@@ -968,7 +968,7 @@ PROMOTED_RE = re.compile(r"^(?:(?:written|fixed|indexed)\s+\S+|skipped:\s*\S+)")
 def telemetry_filled(path: Path) -> tuple[bool, str]:
     """run-telemetry.yaml is pure measurement, so `parses` proves nothing about it.
     A file with phases: [] is the exact failure this tool exists for -- present,
-    well-formed, and recording nothing. Observed on PROJ-11417, which passed this
+    well-formed, and recording nothing. Observed on PROJ-2034, which passed this
     gate with every list empty, ticket_type null and ended_at null."""
     try:
         import yaml  # noqa: PLC0415 - optional; absent means we simply skip the check
@@ -981,7 +981,7 @@ def telemetry_filled(path: Path) -> tuple[bool, str]:
     phases = loaded.get("phases") or []
     if not phases:
         return False, "phases: [] -- the run recorded no phase, so /learn D8 has no input"
-    # PROJ-11212: 5 entries in 3 tickets used `fm:` / `mode:` instead of the schema's `id:`, so the
+    # PROJ-2022: 5 entries in 3 tickets used `fm:` / `mode:` instead of the schema's `id:`, so the
     # cross-ticket failure-mode statistics silently skipped them.
     bad = [f for f in (loaded.get("failure_modes_hit") or [])
            if not (isinstance(f, dict) and str(f.get("id") or "").startswith("FM-"))]
@@ -1086,7 +1086,7 @@ def _scope_window(text: str) -> tuple[str, str]:
 
 # A scope line often carries its own exclusion note: "77 files, 6225 lines (of these, 5267 are a
 # generated designer file)". Dropping the whole line threw the real scope away with the note, and the
-# gate then called a real review HOLLOW (PROJ-11212). So drop the smallest part that holds the keyword:
+# gate then called a real review HOLLOW (PROJ-2022). So drop the smallest part that holds the keyword:
 # a (parenthesised) aside first, then a clause between separators, and the whole line only when the
 # keyword is in its only clause.
 PAREN_RE = re.compile(r"\([^()]*\)")

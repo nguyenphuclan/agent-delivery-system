@@ -82,7 +82,7 @@ The lookup found nothing. **Do not invent.** Two valid paths:
 ## When an action would violate an invariant
 
 1. **Refuse silently → wrong.** Always cite the `rule_id` so user can verify.
-2. **Output:** *"This violates `ST-UNIQ-1`: a ServiceTask cannot have two ACTIVE schedules. Alternative: replace existing schedule first."*
+2. **Output:** *"This violates `ST-UNIQ-1`: a ServiceOrder cannot have two ACTIVE schedules. Alternative: replace existing schedule first."*
 3. Propose a compliant alternative if possible; if none exists, escalate.
 
 ## Never do these

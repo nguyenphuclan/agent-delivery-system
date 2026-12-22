@@ -14,7 +14,7 @@ invocation for another ticket, or the end of the file. Time before the first inv
 A dispatcher session (one that hands work to other sessions) counts the same way when its skill is
 invoked with a ticket id -- name that skill with --dispatcher-skill. A child session (started by another
 session) counts from its first record: its brief names the ticket. Without this, a dispatcher run of
-PROJ-7028 showed 4 of 8 sessions and $56 of $157.
+PROJ-2002 showed 4 of 8 sessions and $56 of $157.
 
 How a part is found. Inside a window the part starts as `start` and moves on at each marker:
 a Read of `do-ticket/phases/<part>.md`, a call to a child skill (SKILL_PART below), or a shell command
@@ -64,7 +64,7 @@ SKILL_PART = {
 }
 TICKET = re.compile(r'\b([A-Z][A-Z0-9]+-\d+[a-z]?)\b')
 PHASE_FILE = re.compile(r'do-ticket[\\/]+phases[\\/]+(\w+)\.md', re.I)
-# PROJ-11212: the phase files were opened with sed/grep and the verify steps ran as scripts, so no Read/Skill
+# PROJ-2022: the phase files were opened with sed/grep and the verify steps ran as scripts, so no Read/Skill
 # marker fired and env-gate..PR was booked under 'build'. Commands that only run in one part move the run into it.
 COMMAND_PART = (
     (re.compile(r'sonar-local\.ps1|parse-sonar-issues\.py|check_artifacts\.py\S*\s+\S+\s+pre-(?:commit|push)', re.I), 'verify'),

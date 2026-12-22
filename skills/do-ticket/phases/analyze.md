@@ -193,7 +193,7 @@ Open questions → first settle every one that code, docs or data can answer (de
 
 **Step 6c — Flow gate (proactive DPS routing)**
 
-Runs after 6b succeeds, before Phase 7. Goal: detect tickets that touch business flows with known complexity or recorded gates, and route to DPS for a `flow-trace` BEFORE plan, instead of waiting for FM-3X-SAME-ROOT recovery during implement (which is what burned PROJ-10869a).
+Runs after 6b succeeds, before Phase 7. Goal: detect tickets that touch business flows with known complexity or recorded gates, and route to DPS for a `flow-trace` BEFORE plan, instead of waiting for FM-3X-SAME-ROOT recovery during implement (which is what burned PROJ-2016a).
 
 **Why flow-gate, not field-gate:** developers think in flows (reassignment, flagging, sync), not in fields. A ticket usually touches ONE flow that may be triggered by N fields, not the other way around. A business-flow registry is the right granularity — ~10-30 flows per project rather than 100s of fields. Field-level cascade is already implicit in code shards + topology; the registry adds the unit-of-business view that's missing.
 

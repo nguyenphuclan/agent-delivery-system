@@ -121,7 +121,7 @@ print('non-ASCII:', len(n), sorted(set(n)))
 " <file>
 ```
 
-Observed 2026-08-14 (PROJ-11255): one new test file carried **271** non-ASCII characters, all of
+Observed 2026-08-14 (PROJ-2026): one new test file carried **271** non-ASCII characters, all of
 them decoration, in a file with no BOM.
 
 ---

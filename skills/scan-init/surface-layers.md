@@ -24,9 +24,9 @@ features_summary:
   - <capability-name>: <one-line — what the capability does, in business terms>
 ```
 
-**Rule.** The features listed here MUST be a superset of `modules.business_modules[].name` — every business module appears at least once as a feature. A feature MAY span multiple modules (e.g. "Routing rules" covers both `RoutingRule` feature folder and `ContractorRouter` service).
+**Rule.** The features listed here MUST be a superset of `modules.business_modules[].name` — every business module appears at least once as a feature. A feature MAY span multiple modules (e.g. "Routing rules" covers both `RoutingRule` feature folder and `VendorRouter` service).
 
-**Why.** Without this block, the reader of a class-level shard sees `NormalTask`, `XwaveTask`, `OutTaskStatusTransitioner`, etc. — and cannot reconstruct that the service handles Dynamic Rules, Routing Rules, Action Permissions, etc. as top-level capabilities. The trees hide the forest.
+**Why.** Without this block, the reader of a class-level shard sees `StandardOrder`, `PartnerTask`, `OutboundOrderStatusTransitioner`, etc. — and cannot reconstruct that the service handles Dynamic Rules, Routing Rules, Action Permissions, etc. as top-level capabilities. The trees hide the forest.
 
 **Verify rule.** `scan-init verify` MUST fail any business shard missing `features_summary:` or whose features cover < 80% of business modules in the same shard.
 
@@ -58,7 +58,7 @@ terms:
 
 **Detection signals (algorithmic — runnable in code post-pass).** Emit an entry when ANY hold:
 
-1. Identifier appears as a value in `≥ 2 distinct enums` whose names differ. (e.g. `AFTER_CONNECT` exists in `CategoryEnum`, `InTaskTypeEnum`, `OutTaskTypeEnum`, `XwaveTaskTypeEnum`, ...).
+1. Identifier appears as a value in `≥ 2 distinct enums` whose names differ. (e.g. `AFTER_ACTIVATION` exists in `CategoryEnum`, `InboundOrderTypeEnum`, `OutboundOrderTypeEnum`, `PartnerTaskTypeEnum`, ...).
 2. Same identifier appears as both an `enum value` AND a top-level `class/operation name` (e.g. `Terminate` as a status update operation + `TERMINATE` as a task type).
 3. Same identifier appears in `≥ 3 separate shards` with distinct `kind` annotations.
 
@@ -94,7 +94,7 @@ subtypes:
 
 **Verify rule.** If detection signals fire but `subtypes:` is absent → emit warning during `scan-init verify`. Agent SHOULD curate `behavior_delta` lines (cannot be auto-generated reliably) but MUST scaffold the list with names + locations on first scan.
 
-**Why.** Without this, an analyst scoping "change behavior of ServiceTask" sees ServiceTask as a single thing and misses the 9 subtypes (Incident, Problem, PlannedWork, ...). Same pattern for any entity with variant handling.
+**Why.** Without this, an analyst scoping "change behavior of ServiceOrder" sees ServiceOrder as a single thing and misses the 9 subtypes (Incident, Problem, PlannedWork, ...). Same pattern for any entity with variant handling.
 
 ---
 
@@ -146,15 +146,15 @@ subtypes:
 
 | operation | required_role | concrete_token | scope_bound_to | endpoint |
 |---|---|---|---|---|
-| Create INSTALL task | AO | ao_klanta | KLANT_A party (id=20) | POST /api/v1/tasks/v2 |
-| Create TERMINATE task | AO | ao_klanta | KLANT_A party (id=20) | POST /api/v1/tasks/v2 |
-| Create CONNECTION_INCIDENT | PO | odf.tester | ODF party | POST /api/v1/tasks/v2 |
-| Operate MAIN_TASK (CONTRACTOR_PLUGIN) | contractor | contractor_bam | BAM party (id=14) | contractor-plugin/... |
+| Create INSTALL task | RO | client_a_user | CLIENT_A party (id=<n>) | POST /api/v1/orders |
+| Create TERMINATE task | RO | client_a_user | CLIENT_A party (id=<n>) | POST /api/v1/orders |
+| Create OUTAGE_REPORT | SO | ops.tester | OPS party | POST /api/v1/orders |
+| Operate MAIN_TASK (VENDOR_PLUGIN) | contractor | vendor_x_token | VENDOR_X party (id=<m>) | vendor-plugin/... |
 ```
 
 **Verify rule.** During `scan-init verify`, detect signals above. If a signal fires AND no comparison artifact exists within the same file (or no cross-link to a dedicated comparison file) → emit warning.
 
-**Why.** Q8.1 of the scan-quality test FAILED via this exact mode: INSTALL and TERMINATE auth facts were both individually correct in `terminate_chain` / `install_chain` sections, but with no side-by-side comparison, the runner stitched them and FABRICATED a "cascade-TERMINATE needs contractor_bam" claim that contradicts the docs. Same mode in Q5.2 (HAS bridge details scattered) and Q10.2 (api-task background workers scattered across topology + domain_index_cross_cutting). General principle: scattered facts invite stitching errors; comparison artifacts close the gap.
+**Why.** Q8.1 of the scan-quality test FAILED via this exact mode: INSTALL and TERMINATE auth facts were both individually correct in `terminate_chain` / `install_chain` sections, but with no side-by-side comparison, the runner stitched them and FABRICATED a "cascade-TERMINATE needs vendor_x_token" claim that contradicts the docs. Same mode in Q5.2 (HAS bridge details scattered) and Q10.2 (api-task background workers scattered across topology + domain_index_cross_cutting). General principle: scattered facts invite stitching errors; comparison artifacts close the gap.
 
 ---
 
@@ -171,21 +171,21 @@ last_updated: <iso>
 # Reader uses this as the AUTHORITATIVE expansion. Other shards MUST NOT
 # introduce competing expansions.
 acronyms:
-  - short: AC
-    canonical: "Address Component"
-    aka: ["AC system", "Address Clarity (legacy)"]
-    domain_note: "External address/network data system; in dev replaced by acme-3rd-party-mock AC* controllers"
-  - short: AO
-    canonical: "Active Operator"      # CHOOSE ONE; record decision
+  - short: GEO
+    canonical: "Geo Registry"
+    aka: ["GEO system", "Geo Lookup (legacy)"]
+    domain_note: "External address/network data system; in dev replaced by acme-3rd-party-mock GEO* controllers"
+  - short: RO
+    canonical: "Requesting Operator"      # CHOOSE ONE; record decision
     aka: []
-    domain_note: "Role that owns Fulfillment chain creation; concrete example: ao_klanta (KLANT_A AO, party_id=20)"
+    domain_note: "Role that owns Fulfillment chain creation; concrete example: client_a_user (CLIENT_A RO, party_id=<n>)"
     deprecated_expansions: ["Account Officer"]   # WAS used in older docs; do not propagate
-  - short: BAM
-    canonical: "BAM Beheer"
-    domain_note: "Contractor party id=14; long-lived token contractor_bam for ContractorPlugin MAIN_TASK ops"
+  - short: VX
+    canonical: "Vendor X"
+    domain_note: "Vendor party id=<m>; long-lived token vendor_x_token for VendorPlugin MAIN_TASK ops"
   - short: CDR
     canonical: "Create Damage Report"
-    domain_note: "MAIN_TASK subtype under CONTRACTOR_PLUGIN"
+    domain_note: "MAIN_TASK subtype under VENDOR_PLUGIN"
 ```
 
 **Detection signals (algorithmic — any one):**
@@ -201,7 +201,7 @@ acronyms:
 
 **Cross-check rule (validation in scan-init).** For every shard file, grep for `<short> (<expansion>)` patterns. If the same `<short>` matches ≥ 2 distinct `<expansion>` values across the project → emit `surface_layer_violations[]` entry with severity `partial`.
 
-**Why.** Q6.4, Q7.3 of the scan-quality test had runners expand "AC" as "Active Contractor" / "Active Connector" — both wrong (canonical is "Address Component"). Q8.3 had runner pick "Account Officer" for AO from `_glossary.yaml` while `domain_index_connector.yaml` uses "Active Operator" — a doc-internal inconsistency. Without a single source of truth, every shard that touches an acronym risks divergence. `acronyms.yaml` collapses the class.
+**Why.** Q6.4, Q7.3 of the scan-quality test had runners expand "GEO" as "Geo Engine" / "Geo Exchange" — both wrong (canonical is "Geo Registry"). Q8.3 had runner pick "Account Officer" for RO from `_glossary.yaml` while `domain_index_connector.yaml` uses "Active Operator" — a doc-internal inconsistency. Without a single source of truth, every shard that touches an acronym risks divergence. `acronyms.yaml` collapses the class.
 
 ---
 
@@ -237,9 +237,9 @@ consumer_unknown:
 WORKFLOW:
   exchange: WORKFLOW
   routing_keys_published:
-    - WfRoutingKey.PrepareSendEmail
-    - WfRoutingKey.UpdateOutTaskToDelivered
-    - WfRoutingKey.TaskRerouting
+    - RoutingKey.PrepareSendEmail
+    - RoutingKey.UpdateOutboundOrderToDelivered
+    - RoutingKey.TaskRerouting
   published_by: [...5 entries...]
   consumed_by: []
   health_flags:
@@ -251,7 +251,7 @@ WORKFLOW:
         service: acme-workflow-automation
         shard: code/domain_index_automation.yaml
         confidence: high
-        reasoning: "domain_index_automation.yaml::AutomationWorkflow is a Temporal worker; the WORKFLOW exchange routes via WfRoutingKey to its activities. Confirmed by Q9.1 scan-quality test."
+        reasoning: "domain_index_automation.yaml::AutomationWorkflow is a Temporal worker; the WORKFLOW exchange routes via RoutingKey to its activities. Confirmed by Q9.1 scan-quality test."
 ```
 
 **Verify rule.** `scan-init verify` FAILS if any `orphan_queue_no_consumer` (or `orphan_queue_no_publisher`) flag lacks a `consumer_resolved:` / `publisher_resolved:` OR `consumer_unknown:` / `publisher_unknown:` companion block.
@@ -272,34 +272,34 @@ WORKFLOW:
 2. Entity appears as a target in `domain/_relationships.yaml` propagation chains.
 3. Entity has ≥ 1 historical incident in `incidents/incidents.yaml` referencing its lifecycle paths.
 4. Entity has ≥ 1 RESOLVED DPS session under `domain-problem-solver/open/*` targeting its lifecycle.
-5. The same entity name appears in ≥ 3 distinct shards/files with `<entity>.SolutionPartyId`-style field references.
+5. The same entity name appears in ≥ 3 distinct shards/files with `<entity>.AssignedVendorId`-style field references.
 
-**Shape (representative — `task_solution_party.yaml`):**
+**Shape (representative — `task_assigned_vendor.yaml`):**
 
 ```yaml
 schema_version: 1
-entity: task_solution_party
+entity: task_assigned_vendor
 last_updated: <iso>
 source: promoted-from-dps        # or: curated, mixed
 source_sessions:                 # if promoted
-  - solution-party-rerouting-2026-05-14
+  - assigned-vendor-rerouting-2026-05-14
 
 invariants:
   - id: SP-INV-1
-    statement: "row present + SolutionPartyId != 0 = AO-explicit, bypass routing; row absent = re-route fresh"
-    ref: knowledge_task.md::solution_party_semantics
-    violation_history: [PROJ-10869a-revert]
+    statement: "row present + AssignedVendorId != 0 = RO-explicit, bypass routing; row absent = re-route fresh"
+    ref: knowledge_task.md::assigned_vendor_semantics
+    violation_history: [PROJ-2016a-revert]
 
 lifecycle_stages:
   create:
     paths:
-      - name: "Service inbound (3rd-party AO API)"
-        entry: acme-api-task/.../InOrderCreateExecutor.cs:CreateInTaskAsTaskSummaryAsync
+      - name: "Service inbound (3rd-party RO API)"
+        entry: acme-api-task/.../InOrderCreateExecutor.cs:CreateInboundOrderAsTaskSummaryAsync
         flow:
           - file: acme-shared-lib/.../TaskModelMapper.cs
-            note: "Maps inbound *.solutionParty → ServiceTaskModel.SolutionPartyId"
+            note: "Maps inbound *.assignedVendor → ServiceOrderModel.AssignedVendorId"
           - file: acme-api-task/.../InOrderCreateExecutor.cs
-            note: "Inserts task_solution_party row when SolutionPartyId > 0 (NOT gated on task type)"
+            note: "Inserts task_assigned_vendor row when AssignedVendorId > 0 (NOT gated on task type)"
         traps: []   # none currently known on create path
 
   update:
@@ -313,10 +313,10 @@ lifecycle_stages:
           - id: G-1b
             severity: critical
             file: acme-api-task/.../ExternalApiRouter.cs:315-356
-            cause: "PROJ-10867 address-unchanged lock silently overwrites AO-sent SolutionPartyId with stored value"
-            visible_only_if: "AO sends solutionParty on UPDATE with address unchanged"
+            cause: "PROJ-2015 address-unchanged lock silently overwrites RO-sent AssignedVendorId with stored value"
+            visible_only_if: "RO sends assignedVendor on UPDATE with address unchanged"
             invariant_at_risk: SP-INV-1
-            historical_context: PROJ-10867
+            historical_context: PROJ-2015
             fix_pattern: "Explicit-field-provided signal carve-out on both lock branches"
 
   clear:
@@ -327,36 +327,36 @@ lifecycle_stages:
           - id: G-3
             severity: medium
             file: acme-api-task/.../ExternalFormGetter.cs:107
-            cause: "Early return when SolutionPartyId is null — silent no-op"
+            cause: "Early return when AssignedVendorId is null — silent no-op"
             invariant_at_risk: SP-INV-1
             note: "Invariant 'row absent = re-route fresh' not implemented for explicit clear path"
 
   rerouting:
     paths:
-      - name: "Async rerouting publish on solution-party update"
+      - name: "Async rerouting publish on assigned-vendor update"
         entry: AssignmentSetter.cs
         traps:
           - id: G-1a
             severity: high
             file: acme-api-task/.../AssignmentSetter.cs:107-119
-            cause: "Rerouting publish gated on isExistOutTask || shouldGenerateOuttask"
-            edge_case: "AO update arrives BEFORE first OutTask is materialized → no RoutingModel publish → no rerouting"
-            invariant_at_risk: "rerouting must fire on every accepted solutionParty change"
+            cause: "Rerouting publish gated on isExistOutboundOrder || shouldGenerateOutboundOrder"
+            edge_case: "RO update arrives BEFORE first OutboundOrder is materialized → no RoutingModel publish → no rerouting"
+            invariant_at_risk: "rerouting must fire on every accepted assignedVendor change"
 
   read_projection:
     paths:
       - name: "TaskDetailSearch / BriefSearch"
-        entry: ServiceTaskRepository.GetByTaskIdAsync
+        entry: ServiceOrderRepository.GetByTaskIdAsync
         flow:
-          - "Reads task_solution_parties row; falls back to null SolutionPartyName when no row"
+          - "Reads task_assigned_vendors row; falls back to null AssignedVendorName when no row"
         traps: []
 
 cross_references:
-  related_entities: [InTask, OutTask, ServiceOutTask, ServiceTask]
+  related_entities: [InboundOrder, OutboundOrder, ServiceOutboundOrder, ServiceOrder]
   related_invariants:
-    - knowledge_task.md::solution_party_semantics
+    - knowledge_task.md::assigned_vendor_semantics
     - knowledge_task.md::sp_propagation
-  related_tickets: [PROJ-10867, PROJ-10869, PROJ-10869a, PROJ-10834, PROJ-9986, PROJ-10714]
+  related_tickets: [PROJ-2015, PROJ-2016, PROJ-2016a, PROJ-2013, PROJ-2010, PROJ-2012]
 ```
 
 **Verify rule.** `scan-init verify`:
@@ -372,7 +372,7 @@ cross_references:
 
 **Consumer.** `do-ticket analyze` MUST read `domain/lifecycle_traces/<entity>.yaml` for every entity in `domain_entities_in_scope` BEFORE producing the analysis artifact. Traps from these files MUST be surfaced in the analyst output's risk register, even if the ticket text doesn't mention them.
 
-**Why.** This layer was added after the PROJ-10869 do-ticket test (2026-05-14) — analyst caught 80% of the impact map but missed three specific code-lifecycle traps (G-1a, G-1b, G-3) because they lived only in a DPS session folder (`solution-party-rerouting-2026-05-14`), with no surface in scan-init artifacts. The traps had been correctly identified by a previous DPS run; they just weren't durable. This layer makes DPS findings durable and self-served at analyze-time, eliminating the "re-investigate every ticket" tax.
+**Why.** This layer was added after the PROJ-2016 do-ticket test (2026-05-14) — analyst caught 80% of the impact map but missed three specific code-lifecycle traps (G-1a, G-1b, G-3) because they lived only in a DPS session folder (`assigned-vendor-rerouting-2026-05-14`), with no surface in scan-init artifacts. The traps had been correctly identified by a previous DPS run; they just weren't durable. This layer makes DPS findings durable and self-served at analyze-time, eliminating the "re-investigate every ticket" tax.
 
 **Anti-pattern to avoid.** Do NOT try to auto-extract lifecycle traces from raw code via static analysis — async cascades, conditional publishes, and silent locks are exactly the kind of traps static analysis misses (that's why DPS exists). Lifecycle_traces are a PROMOTION artifact, not a SCAN artifact. The promotion source is human-validated DPS output.
 
@@ -405,11 +405,11 @@ Beyond the structural S1-S7 layers, scan-quality tests identified specific conte
 background_workers:
   # Every BackgroundService + every scheduled-feeling Job class HOSTED IN this service.
   # Cross-reference canonical entries in namespaces:/modules: rather than duplicating.
-  - name: SyncAcInfoJobQueueFlow
+  - name: SyncGeoInfoJobQueueFlow
     kind: rabbitmq-subscriber-flow
-    description: "AC sync orchestrator — fans out AC update messages from external systems"
-    located_in: Services/Ac/SyncAcInfoJobQueue/
-    triggers: ["SYNC_AC_INFO_JOB rabbit exchange"]
+    description: "GEO sync orchestrator — fans out GEO update messages from external systems"
+    located_in: Services/Geo/SyncGeoInfoJobQueue/
+    triggers: ["SYNC_GEO_INFO_JOB rabbit exchange"]
   - name: FailedMessageRetryJob
     kind: scheduled-job
     description: "Retries failed WORKFLOW publishes after exponential backoff"
@@ -438,15 +438,15 @@ flags:
     repo: acme-api-task
     appsettings_path: appsettings.json:225
     default_value: false
-    description: "Gates ContractorRouter routing-rule dynamic flow vs legacy AC-administrator fallback"
+    description: "Gates VendorRouter routing-rule dynamic flow vs legacy GEO-administrator fallback"
     read_locations:
-      - Features/RoutingRule/ContractorRouter.cs:36
-      - Services/Tasks/ServiceTask/ThirdPartyCommunication/ExternalApiRouter.cs:456
+      - Features/RoutingRule/VendorRouter.cs:36
+      - Services/Tasks/ServiceOrder/ThirdPartyCommunication/ExternalApiRouter.cs:456
     branch_behavior:
-      "true": "use routing-rule OrgId → AssigneePartyId (never SolutionPartyId)"
-      "false": "fall back to AC administrator lookup"
+      "true": "use routing-rule OrgId → AssigneePartyId (never AssignedVendorId)"
+      "false": "fall back to GEO administrator lookup"
     cross_links:
-      - knowledge_task.md::solution_party_semantics
+      - knowledge_task.md::assigned_vendor_semantics
   - name: EnableWorkCompleteAttachmentValidation
     repo: acme-api-task
     default_value: true
@@ -535,16 +535,16 @@ Plus four content-coverage rules (C1-C4) for specific high-leverage artifacts id
 
 ### 2026-05-14 — Round 3: S8 (lifecycle traces from DPS findings)
 
-Added after the PROJ-10869 do-ticket-analyze test. The test ran `do-ticket analyze` on a real production ticket while forbidding the sub-agent from reading the ticket's own folder, then scored the output against a known 4-SP impact map. Analyst caught 80% of the impact (correctly identified central design risk, surfaced 4 PO open questions, recommended DPS routing), but missed three specific code-lifecycle traps:
+Added after the PROJ-2016 do-ticket-analyze test. The test ran `do-ticket analyze` on a real production ticket while forbidding the sub-agent from reading the ticket's own folder, then scored the output against a known 4-SP impact map. Analyst caught 80% of the impact (correctly identified central design risk, surfaced 4 PO open questions, recommended DPS routing), but missed three specific code-lifecycle traps:
 
-- **G-1a** — `AssignmentSetter:107-119` rerouting publish gated on `isExistOutTask` (edge case: first AO update before any OutTask exists).
-- **G-1b** — `ExternalApiRouter.MapDataAsync:315-356` silent overwrite via PROJ-10867 address-unchanged lock.
-- **G-3** — `ExternalFormGetter.cs:107` NULL solutionParty silent no-op.
+- **G-1a** — `AssignmentSetter:107-119` rerouting publish gated on `isExistOutboundOrder` (edge case: first RO update before any OutboundOrder exists).
+- **G-1b** — `ExternalApiRouter.MapDataAsync:315-356` silent overwrite via PROJ-2015 address-unchanged lock.
+- **G-3** — `ExternalFormGetter.cs:107` NULL assignedVendor silent no-op.
 
-All three were correctly identified in a prior DPS session (`domain-problem-solver/open/solution-party-rerouting-2026-05-14/`), but the findings were locked in the session folder with no surface in scan-init artifacts. Analyst had no way to discover them without re-running DPS.
+All three were correctly identified in a prior DPS session (`domain-problem-solver/open/assigned-vendor-rerouting-2026-05-14/`), but the findings were locked in the session folder with no surface in scan-init artifacts. Analyst had no way to discover them without re-running DPS.
 
 S8 closes this: DPS findings get promoted to `domain/lifecycle_traces/<entity>.yaml` via `/promote-observations --from-dps`. Subsequent `do-ticket analyze` runs on tickets touching the same entity surface the traps automatically. The current chain (analyst → flag invariant → route to DPS → re-investigate) is replaced by (analyst → read lifecycle_trace → surface known traps → only route to DPS for truly novel paths).
 
-**Backfill plan for Round 3.** Run `scan-init verify` — every RESOLVED DPS session under `domain-problem-solver/open/*` should now FAIL verify until its gaps are promoted to a lifecycle_trace. For acme specifically, promote the `solution-party-rerouting-2026-05-14` session into `domain/lifecycle_traces/task_solution_party.yaml` as the canonical first instance.
+**Backfill plan for Round 3.** Run `scan-init verify` — every RESOLVED DPS session under `domain-problem-solver/open/*` should now FAIL verify until its gaps are promoted to a lifecycle_trace. For acme specifically, promote the `assigned-vendor-rerouting-2026-05-14` session into `domain/lifecycle_traces/task_assigned_vendor.yaml` as the canonical first instance.
 
-**Validation target for Round 3.** Re-run the PROJ-10869 do-ticket-analyze test with `task_solution_party.yaml` lifecycle_trace in place. If the new analyst output surfaces G-1a, G-1b, and G-3 by name (without DPS escalation), Round 3 is validated. Target: ≥ 2/3 trap names appear in the requirements-analysis.md risk register.
+**Validation target for Round 3.** Re-run the PROJ-2016 do-ticket-analyze test with `task_assigned_vendor.yaml` lifecycle_trace in place. If the new analyst output surfaces G-1a, G-1b, and G-3 by name (without DPS escalation), Round 3 is validated. Target: ≥ 2/3 trap names appear in the requirements-analysis.md risk register.

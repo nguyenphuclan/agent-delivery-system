@@ -43,7 +43,7 @@ When the system is in an unknown state (bug with no obvious cause, ambiguous req
 ## Hypothesis card (output format)
 
 ```yaml
-hypothesis: "ServiceTask state machine rejects TERMINATE from ON_HOLD"
+hypothesis: "ServiceOrder state machine rejects TERMINATE from ON_HOLD"
 plausibility: 3       # explains the 603 error perfectly
 prior: 2              # state machine bugs occur sometimes in this repo
 test_cost: 1          # cheap: grep state-transition table
@@ -54,7 +54,7 @@ falsification:
 confirmation:
   - "Find error code 603 emitted from StateMachineGuard with rejected source state ON_HOLD"
   - "Reproduce: PUT /service-tasks/<id>/terminate where state is ON_HOLD"
-first_action: "rg 'ON_HOLD' src/Domain/StateMachines/ServiceTaskStateMachine.cs"
+first_action: "rg 'ON_HOLD' src/Domain/StateMachines/ServiceOrderStateMachine.cs"
 ```
 
 ## Confidence calibration
@@ -103,7 +103,7 @@ When surfacing hypotheses:
 ```markdown
 ### Hypotheses (ranked)
 
-1. **[Most likely]** ServiceTask state machine rejects TERMINATE from ON_HOLD
+1. **[Most likely]** ServiceOrder state machine rejects TERMINATE from ON_HOLD
    - Why: error code 603 + state machine pattern in this repo
    - Falsify: `rg 'ON_HOLD.*TERMINATED' src/Domain/StateMachines/`
    - Confidence: Likely

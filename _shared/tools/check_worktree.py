@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Is this worktree safe to build, run and test in -- right now?
 
-Two questions, each one a real failure seen on PROJ-7251 (2026-08-27/28):
+Two questions, each one a real failure seen on PROJ-2003 (2026-08-27/28):
 
 1. **Is every repo fresh?**  A base-branch move needs EVERY repo refreshed, not just
-   the one being edited. PROJ-11394 spanned two repos, so after rebasing the service
+   the one being edited. PROJ-2030 spanned two repos, so after rebasing the service
    the worktree still held a shared lib 3 commits behind, and the build failed with
    `CS0117 '<Model>' does not contain '<Member>'` -- a missing-member error that reads
    exactly like your own bug. Measured after that ticket finished: two OTHER repos in

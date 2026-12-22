@@ -21,7 +21,7 @@ operational handles in `build/*.yaml` and the pattern literals in `conventions/s
 are named in the protocol and are unaffected by this rule.
 
 **Companion specs (authoritative — do NOT inline here):**
-- `surface-layers.md` — 8 mandatory navigation surfaces (S1-S8) + 4 content-coverage rules (C1-C4) every scan emits. Required for agents to answer general questions without re-reading code. Verified by `scan-init verify`. Highlights: S1 features_summary; S2 overloaded_terms registry; S3 subtypes per entity; S4 see_also cross-links; S5 side-by-side comparison artifacts for ≥2-variant concerns; S6 acronyms.yaml glossary; S7 `consumer_resolved:` on topology orphan flags; **S8 lifecycle_traces/<entity>.yaml promoted from DPS findings**; C1 gateway_contract; C2 background_workers per service; C3 feature_flags_catalog; C4 failure-mode template. Empirically derived from (a) the 34-case scan-quality test (28 pass / 6 partial → S1-S7 + C1-C4) and (b) the PROJ-10869 do-ticket-analyze test (80% impact coverage; 3 code-lifecycle traps missed → S8).
+- `surface-layers.md` — 8 mandatory navigation surfaces (S1-S8) + 4 content-coverage rules (C1-C4) every scan emits. Required for agents to answer general questions without re-reading code. Verified by `scan-init verify`. Highlights: S1 features_summary; S2 overloaded_terms registry; S3 subtypes per entity; S4 see_also cross-links; S5 side-by-side comparison artifacts for ≥2-variant concerns; S6 acronyms.yaml glossary; S7 `consumer_resolved:` on topology orphan flags; **S8 lifecycle_traces/<entity>.yaml promoted from DPS findings**; C1 gateway_contract; C2 background_workers per service; C3 feature_flags_catalog; C4 failure-mode template. Empirically derived from (a) the 34-case scan-quality test (28 pass / 6 partial → S1-S7 + C1-C4) and (b) the PROJ-2016 do-ticket-analyze test (80% impact coverage; 3 code-lifecycle traps missed → S8).
 
 ---
 
@@ -990,7 +990,7 @@ FIELDS:
     - high: root cause is structural/architectural (will re-occur unless redesigned)
     - medium: config drift could re-introduce
     - low: one-off (typo, bad data, specific user error)
-  related_tickets: List of ticket keys referenced in ticket text (e.g. "see PROJ-9701").
+  related_tickets: List of ticket keys referenced in ticket text (e.g. "see PROJ-2006").
   similar_pattern_keywords: 3-8 LOWERCASE keywords future agents could grep.
     Prefer domain terms (rabbitmq, ack, deadlock, prefetch) over generic (bug, error).
   lessons: 1-3 bullets, each in form "<noun phrase> — <what's surprising/non-obvious>".
@@ -1137,8 +1137,8 @@ Use the same schema as other folders (see `_shared/agent-docs-layout.md`). Domin
   "tier1": {
     "jql_total": 137,
     "processed_count": 42,
-    "last_processed_key": "PROJ-9876",
-    "skipped_thin": ["PROJ-9810", "PROJ-9722"],
+    "last_processed_key": "PROJ-2009",
+    "skipped_thin": ["PROJ-2008", "PROJ-2007"],
     "extraction_errors": []
   },
   "tier2": {
@@ -1379,7 +1379,7 @@ Plus patterns from `messaging.extra_attribute_patterns` in projects.yaml.
 
 ```
 Order of preference (first hit wins):
-  1. String literal in call: BasicPublish("SYNC_AC_INFO_JOB", ...)
+  1. String literal in call: BasicPublish("SYNC_GEO_INFO_JOB", ...)
   2. [Queue("...")] attribute on the class containing the call
   3. const string QueueName = "..." in same class
   4. RabbitMqOptions binding in startup (Configure<RabbitMqOptions>(...))
@@ -1425,13 +1425,13 @@ retry_policy:
 # Total high-severity health_flags: <int>
 
 queues:
-  SYNC_AC_INFO_JOB:
+  SYNC_GEO_INFO_JOB:
     broker: rabbitmq
 
     published_by:
       - repo: acme-api-task
-        class: SyncAcPassiveEndpointJob
-        location: src/Jobs/SyncAcPassiveEndpointJob.cs:42
+        class: SyncGeoPassiveEndpointJob
+        location: src/Jobs/SyncGeoPassiveEndpointJob.cs:42
         publish_method: BatchPublishAsync
         attributes:
           confirm_mode: not_set         # not_set | required | optional
@@ -1439,8 +1439,8 @@ queues:
 
     consumed_by:
       - repo: acme-api-task
-        class: SyncAcInfoJobQueueFlow
-        location: src/Consumers/SyncAcInfoJobQueueFlow.cs:18
+        class: SyncGeoInfoJobQueueFlow
+        location: src/Consumers/SyncGeoInfoJobQueueFlow.cs:18
         attributes:
           ack_mode: auto                # manual | auto | default-by-lib
           prefetch: 50                  # int or "default-by-lib"
@@ -1461,10 +1461,10 @@ queues:
     related_dashboards:                 # populated only if dashboards repo set
       - repo: acme-grafana
         path: dashboards/rabbitmq-overview.json
-        panels_referencing: ["SYNC_AC_INFO_JOB depth", "consumer ack rate"]
+        panels_referencing: ["SYNC_GEO_INFO_JOB depth", "consumer ack rate"]
 
     cross_links:                        # populated only if incidents.yaml exists
-      incidents: [PROJ-10909, PROJ-9876]   # tickets mentioning this queue
+      incidents: [PROJ-2017, PROJ-2009]   # tickets mentioning this queue
       heuristics: []                          # populated when heuristics/ files land later
 
     health_flags:
@@ -1480,11 +1480,11 @@ queues:
         linked_concern: c-102
 
 publishers_index:                       # class name → queues list (fast lookup)
-  SyncAcPassiveEndpointJob: [SYNC_AC_INFO_JOB]
+  SyncGeoPassiveEndpointJob: [SYNC_GEO_INFO_JOB]
   TaskCreatedEventPublisher: [TASK_CREATED, ...]
 
 consumers_index:                        # class name → queues list (fast lookup)
-  SyncAcInfoJobQueueFlow: [SYNC_AC_INFO_JOB]
+  SyncGeoInfoJobQueueFlow: [SYNC_GEO_INFO_JOB]
 
 orphans:
   declared_no_publisher: [LEGACY_QUEUE_NAME, ...]   # in infra but no code publisher
@@ -1618,7 +1618,7 @@ Builds a flow-centric registry of business flows for the project — the unit of
 **Purpose:** consumed by `do-ticket` Phase 6c (flow-gate) to detect tickets that touch business flows with `health != ok` OR `known_gates[]` and proactively route them to `domain-problem-solver` for a deep `flow-trace` BEFORE plan. Replaces the "wait for FM-3X-SAME-ROOT during implement" recovery pattern.
 
 **Why flow-centric** (vs the earlier field-centric lifecycle approach, deprecated 2026-05-14):
-- Developers describe tickets in flow terms ("rerouting doesn't fire", "indication missed"), not field terms
+- Developers describe tickets in flow terms ("rerouting doesn't fire", "notification missed"), not field terms
 - A flow has ~3-5 triggers + 1 expected effect — small graph, easy to reason about
 - Most field-level cascade info is already in code/domain_index + topology + incidents — don't duplicate
 - Flow registry is small (~10-30 entries per project) and stable; lifecycle would have been 100s of fields
@@ -1792,22 +1792,22 @@ kind: business_flows
 flows:
   rerouting:                              # flow id — kebab-case, business-named
     description: "Cancel active OutboundOrder under party A → create new OutboundOrder under party B"
-    business_value: "Allow AO/PO to reassign in-flight work to a different solution party without losing context"
-    aliases: [reroute, change-solution-party]   # alternate names used in tickets
+    business_value: "Allow RO/SO to reassign in-flight work to a different assigned vendor without losing context"
+    aliases: [reroute, change-assigned-vendor]   # alternate names used in tickets
 
     triggers:
       - id: t1
-        description: "AO sends solutionParty change via 3rd-party API"
+        description: "RO sends assignedVendor change via 3rd-party API"
         channel: api                       # api | gui | rabbitmq | scheduled
         entry_handler:
           class: ExternalFormGetter
           location: acme-api-task/.../ExternalFormGetter.cs:105
           repo: acme-api-task
       - id: t2
-        description: "Portal user clicks 'Change Solution Party' button"
+        description: "Portal user clicks 'Change Assigned Vendor' button"
         channel: gui
         entry_handler:
-          class: OrdersV2Controller.ChangeSolutionParty
+          class: OrdersV2Controller.ChangeAssignedVendor
           location: acme-api-portal/.../OrdersV2Controller.cs:127
           repo: acme-api-portal
       - id: t3
@@ -1833,51 +1833,51 @@ flows:
       invariant_owner:
         class: OrderCreateExecutor
         location: acme-api-task/.../OrderCreateExecutor.cs:51
-        rule_enforced: "task_solution_parties row present = AO-explicit, bypass routing"
+        rule_enforced: "task_assigned_vendors row present = RO-explicit, bypass routing"
 
-    related_entities: [ServiceTask, InboundOrder, OutboundOrder, OutboundOrderSet]
+    related_entities: [ServiceOrder, InboundOrder, OutboundOrder, OutboundOrderSet]
     related_flows:
-      - solution-party-assignment        # parent: just sets the field; rerouting is one of the effects
+      - assigned-vendor-assignment        # parent: just sets the field; rerouting is one of the effects
       - dynamic-workflow                  # async pipeline that invokes rerouting via CreateChildTask
       - contractor-routing                # downstream: new OutboundOrder gets routed to contractor
 
     invariants_respected:
       - rule_id: IO-CREATE-1              # inbound_order.yaml
-        description: "task_solution_party row present = AO-explicit; row absent = re-route fresh"
+        description: "task_assigned_vendor row present = RO-explicit; row absent = re-route fresh"
       - rule_id: OO-UNIQ-1                # outbound_order.yaml
         description: "at_most_one_non_terminal_per_address_within_category"
 
     past_incidents:
-      - id: PROJ-10869a
+      - id: PROJ-2016a
         kind: revert
         lesson: "Did not respect re-routing invariant → full revert"
-      - id: PROJ-10867
+      - id: PROJ-2015
         kind: lock-in
-        lesson: "Solution-party reassignment via 3rd-party API explicitly disabled at MapDataAsync — must carve out for explicit-field signal"
+        lesson: "Assigned-vendor reassignment via 3rd-party API explicitly disabled at MapDataAsync — must carve out for explicit-field signal"
 
     health: degraded                     # ok | degraded | broken
     health_reason: "2 known gates block trigger t1 (3rd-party API) from reaching effect"
 
     known_gates:
       - id: kg-1
-        description: "MapDataAsync silently overwrites inbound SolutionPartyId with stored value (PROJ-10867 lock-in)"
+        description: "MapDataAsync silently overwrites inbound AssignedVendorId with stored value (PROJ-2015 lock-in)"
         mechanism: silent-overwrite
         location: acme-api-task/.../ExternalApiRouter.cs:315-356
         blocks_trigger: t1
-        related_ticket: PROJ-10867
+        related_ticket: PROJ-2015
         confidence: confirmed
       - id: kg-2
         description: "AssignmentSetter publish gated on isExistOutboundOrder || shouldGenerateOutboundOrder"
         mechanism: conditional-guard
         location: acme-api-task/.../AssignmentSetter.cs:107-119
         blocks_trigger: t1
-        related_ticket: PROJ-10869
+        related_ticket: PROJ-2016
         confidence: confirmed
 
     complexity: high
     complexity_reason: "3 triggers × 2 entry repos × 3 related_flows × async + sync paths"
 
-  indication_send_ao:
+  notification_send_ro:
     description: "..."
     ...
 
@@ -1890,12 +1890,12 @@ indexes:
   by_keyword:
     rerouting: [rerouting]
     reroute: [rerouting]
-    indication: [indication-send-ao, indication-send-co]
+    notification: [notification-send-ro, notification-send-vo]
     sync: [three-way-sync, ac-info-sync]
 
   by_entity:
-    ServiceTask: [rerouting, contractor-assignment, dynamic-workflow]
-    InboundOrder: [rerouting, indication-send-ao]
+    ServiceOrder: [rerouting, contractor-assignment, dynamic-workflow]
+    InboundOrder: [rerouting, notification-send-ro]
     OutboundOrder: [rerouting, contractor-assignment]
 
   by_health:
@@ -1938,7 +1938,7 @@ Stale = upstream code, domain, topology, or incidents artifacts changed.
   "user_confirmed": 12,
   "user_skipped": 4,
   "user_pending": 2,
-  "flows_done": ["rerouting", "indication-send-ao"],
+  "flows_done": ["rerouting", "notification-send-ro"],
   "flows_pending": [...],
   "extraction_errors": []
 }
@@ -2580,8 +2580,8 @@ signals:
     artifact: code/domain_index.yaml
     sub_command: code
     gap_type: missing_entity     # missing_entity | stale_artifact | wrong_layer | missing_index
-    detail: "ServiceTask.OnHoldReason not found in any shard"
-    entity: ServiceTask.OnHoldReason   # set for missing_entity only
+    detail: "ServiceOrder.OnHoldReason not found in any shard"
+    entity: ServiceOrder.OnHoldReason   # set for missing_entity only
     proposed_action: "scan-update code"
     status: open                 # open | addressed | dismissed
 ```

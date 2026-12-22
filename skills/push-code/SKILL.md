@@ -104,7 +104,7 @@ measured something. It cannot say the review read THIS change. In the ticket's o
 **Write the base ref INTO the review artifact.** Every review section starts with a scope line, and that
 line must name the base it measured against (`git diff <base>...HEAD`, base at `<sha>`) plus the file and
 added-line counts. Without it the check can only prove *a* review exists on this ticket, not that it read
-*this* change — observed 2026-09-18 on PROJ-11372, where a second, different change on the same ticket
+*this* change — observed 2026-09-18 on PROJ-2029, where a second, different change on the same ticket
 passed on the first change's artifact (scope 800 lines, a design that had since been replaced). It was
 caught by reading, not by the check.
 
@@ -124,7 +124,7 @@ to implement → regression → re-review, then return here.
 **Why this check exists.** Steps 4 and 5 measure Sonar rules and coverage — machine checks. They pass
 happily on code no human or agent ever read for shape, reuse, or a swallowed exception. Ordering the
 review after them would let a green Sonar run stand in for a review it cannot replace. Observed
-2026-08-27 on PROJ-7251: **three** declared artifacts were absent — `code-quality-review.md` at
+2026-08-27 on PROJ-2003: **three** declared artifacts were absent — `code-quality-review.md` at
 commit-ready, `implement-summary.md` when `pr-description` asked for it, and the run telemetry never
 written at all. A rule written only in prose did not bind; a numbered step with its own block id does.
 
@@ -143,7 +143,7 @@ gh pr list --state all --search "<TICKET>"                # is a PR for this bra
 - **Foreign commits — check before opening or updating any PR.** `git log origin/<base>..HEAD --oneline`
   must contain only THIS ticket's commits. Cutting a branch with `git checkout -b <TICKET>` while standing
   on another ticket's branch silently inherits its work, and the PR then ships two tickets while its
-  description names one. Observed 2026-08-28 (PROJ-9449 carried a PROJ-11332 commit that was not on
+  description names one. Observed 2026-08-28 (PROJ-2005 carried a PROJ-2027 commit that was not on
   master; the reviewer blocked approval on it). Cut from a freshly-fetched base instead —
   `git checkout -b <TICKET> origin/<base>` — and if a foreign commit is already there, say so and let the
   user choose: split it out, or widen the PR description to name both tickets.
@@ -189,7 +189,7 @@ Not examined      : duplication-on-new-code (needs server upload — deferred to
 80% can still be a red CI gate, because the two sides count different things: this gate counts **physical
 added lines** from the diff, while Sonar counts **statements** (`new_lines_to_cover`). A line added inside
 an existing statement — a field in an object initializer, a wrapped argument, a continuation — is not new
-code to Sonar at all. Observed 2026-08-28 on PROJ-9449: local read **91.3% (21/23) and passed**; Sonar
+code to Sonar at all. Observed 2026-08-28 on PROJ-2005: local read **91.3% (21/23) and passed**; Sonar
 read **0.0%** and blocked the merge, because 21 of those 23 lines were initializer fields Sonar ignores and
 the only genuinely-new statement (one `else if` + `throw`) was uncovered. So:
 
@@ -198,9 +198,9 @@ the only genuinely-new statement (one `else if` + `throw`) was uncovered. So:
 - **Every brand-new statement needs a test** (an `if`/`else if`, a `throw`, a new method). Added fields and
   wrapped arguments will not carry it for you.
 - **Sonar also counts CONDITIONS; this gate does not.** Every `?.`, `??`, `&&`, `||` and ternary on a new line adds
-  branches to Sonar's new-code coverage. PROJ-11212: local 18/21 lines = 85.7% passed, CI read 70.7% because 16
+  branches to Sonar's new-code coverage. PROJ-2022: local 18/21 lines = 85.7% passed, CI read 70.7% because 16
   of 38 conditions were never taken. For each new line with `?.`/`??`/ternary, test both sides (null and not null).
-  Again PROJ-11939: local 96.6% passed, CI read 79.2%, because a `switch` on STRING keys compiles to a hash jump
+  Again PROJ-2044: local 96.6% passed, CI read 79.2%, because a `switch` on STRING keys compiles to a hash jump
   table (19 of 54 conditions never taken). `parse-new-coverage.py` now lists `partial` lines (a branch not taken)
   and prints `CONDITION COVERAGE` (a partial line counts as uncovered). Under the gate it is **RED, exit 1**, the
   same as the line gate. It is stricter than Sonar, which gives partial credit per condition, so it may ask for a
@@ -250,7 +250,7 @@ On any block, do NOT push. Instead:
    mechanical work, so the agent does it, in every run: standalone, inside `do-ticket`, and inside an Auto-fix round
    (`do-ticket/phases/ship.md` § Auto-fix rounds; the user's standing approval already covers that push).
    - Coverage: add a test that runs each uncovered new line and takes each untaken branch of each partial line.
-     Or simplify the code so the branch is gone (PROJ-11939: a `switch` on string keys → one call per case).
+     Or simplify the code so the branch is gone (PROJ-2044: a `switch` on string keys → one call per case).
    - Sonar rule: change the code the rule names. Never suppress it.
    - Inside `do-ticket`, run it through the implementation chain (`update-implement.md` → phases 11→12→13→13.5),
      as an env-gate failure would. Standalone, fix it in place.
@@ -265,7 +265,7 @@ on locked `bin/*.dll` while still looking like it worked. So: re-run `begin`, th
 **assert zero compile-error rule ids in `Issues.json` before parsing**. Compile errors in the SARIF mean
 the artifact is from a broken build, not that the code has findings.
 
-**Two self-inflicted reds, both seen twice in one session (PROJ-11255) — check these before hunting a real finding.**
+**Two self-inflicted reds, both seen twice in one session (PROJ-2026) — check these before hunting a real finding.**
 
 - **`CS1573` — an XML `<param>` tag is all-or-nothing.** Adding a tag for ONE parameter makes the
   compiler demand one for EVERY parameter of that member, and Gate 1 counts each missing tag as a
@@ -297,7 +297,7 @@ Standalone → present the findings + fixes to the user. Inside `do-ticket` → 
 
 **Run the layers as DIRECT agents from the orchestrator — never one agent that fans out again.** The FE skill asks for a
 fan-out (one agent per layer / per rule). Given to ONE background agent, that agent started 13 sub-agents and was cut off
-5 times, each time handing back a partial list (PROJ-11212). What worked: the orchestrator itself started 2
+5 times, each time handing back a partial list (PROJ-2022). What worked: the orchestrator itself started 2
 agents — Layer 2 (the FE repo's `.claude/agents/code-review-structural.md`) and Layer 3 (`code-review-custom-rules.md`, all
 matching rule files in one agent) — each told "do the work yourself, no sub-agents". Layer 1 can run inline. A partial
 report is not a review: re-run the missing layers before pushing.
@@ -313,7 +313,7 @@ The FE repo's PR title MUST be exactly:
 - Literal `[TASK]` prefix, **including the square brackets**, then a space.
 - The ticket id `PROJ-<number>`, then a space — **no colon** after the ticket.
 - Then the short description.
-- Example: `[TASK] PROJ-10996 message icon for broken/unknown attachments + case-insensitive image ext`
+- Example: `[TASK] PROJ-2018 message icon for broken/unknown attachments + case-insensitive image ext`
 - **`[TASK]` for EVERY FE PR — including test-only, docs-only and refactor PRs.** The FE repo's own
   `CLAUDE.md` lists other prefixes (`[TEST]`, `[DOCS]`, `[REFACTOR]`, …) for *commit* messages, and a
   test-only PR looks like a natural fit for `[TEST]`. It is not. Team decision: PR titles stay

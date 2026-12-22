@@ -162,7 +162,7 @@ session runs `/do-ticket <ID> pr-review`, binds the PRs and turns auto-fix on ag
   E2E case needs a `test` row that is `PASS` or an owner-approved `SKIP` (e.g. "not deployed in this sprint"),
   and the matrix has no empty cell. `PARTIAL` blocks. Only a `PASS` counts for a case that was an approved
   PARTIAL locally, and for every case when `e2e_env: test-only`. The summary lists each E2E case with its local
-  and TEST result. PROJ-11685: a TEST rule was made to match no record, so the rule-driven result was never
+  and TEST result. PROJ-2039: a TEST rule was made to match no record, so the rule-driven result was never
   seen on TEST. The `done` gate above checks this: it blocks until every E2E case has a `local` AND a `test`
   row that is PASS or an approved SKIP (test-only: a `test` PASS alone). The latest row per case and env
   decides; a later PARTIAL undoes an earlier PASS.
@@ -180,7 +180,7 @@ session runs `/do-ticket <ID> pr-review`, binds the PRs and turns auto-fix on ag
 - **Owner handoff when the owner is new to the domain:** do not hand over "read the diff". Give ONE list in
   three parts: **proven** (with the command or test) · **assumed about envs outside this machine** (each
   with a check to run on TEST) · **needs someone else** (name who). Add behaviour checks the owner can
-  run, not code to read. PROJ-10837: every risk was found, but spread over 4 files.
+  run, not code to read. PROJ-2014: every risk was found, but spread over 4 files.
 - **Cost (optional, no model call):** `python _shared/tools/ticket_cost.py <TICKET_ID>` reads the Claude Code
   transcripts on disk (default `~/.claude/projects`) and prints $ per part and main session vs sub-agent.
   Put the total in the summary below. Skip it when no transcripts are on disk.

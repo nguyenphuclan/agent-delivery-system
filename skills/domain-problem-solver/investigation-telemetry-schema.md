@@ -66,7 +66,7 @@ domain_mapping:
   tier5_source_reads: 0              # should be rare
   cited_rule_ids: ["ST-LIFECYCLE-3"]
   domain_gaps_flagged:
-    - entity: ServiceTask.OnHoldReason
+    - entity: ServiceOrder.OnHoldReason
       tier_searched: [1, 2, 3]
       result: not_in_index
 

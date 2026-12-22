@@ -78,7 +78,7 @@ User can pass type explicitly: `do-ticket PROJECT-1234 --type=refactor`. Skips a
 **Read this before the lists below.** `blast-radius` (8.7), `legacy-contract` (9.8) and `contract-recheck`
 (12.7) were first added to the phase files but never written into any list here. This file is
 authoritative for which phases run ("phase enumeration comes from this file", bottom of the page), so
-as written they **never ran** for any type. Found on PROJ-11350: the phase whose counts decide the
+as written they **never ran** for any type. Found on PROJ-2028: the phase whose counts decide the
 whole design had to be invoked by hand.
 
 Rather than restate ten lists, apply these three insertions to whichever list the type uses:
