@@ -33,7 +33,7 @@ $testCmd = "dotnet test $TestTarget --no-build -c Debug"
 if ($Filter) { $testCmd += " --filter `"$Filter`"" }
 if (Test-Path coverage.xml) { Remove-Item coverage.xml -Force }
 # The tests share one local test DB with every other checkout: take the same machine-wide lock as
-# any other test runner on this machine (file + JSON format). PROJ-11948, 2026-12-16: this step ran without it,
+# any other test runner on this machine (file + JSON format). PROJ-2045, 2026-12-16: this step ran without it,
 # beside a PROJ-11869 run, and 15 of 54 tests failed with DbUpdateConcurrencyException (clean re-run: 54/54).
 $LockFile = Join-Path $env:LOCALAPPDATA 'claude\locks\shared-testdb.lock'
 $deadline = (Get-Date).AddMinutes(45)

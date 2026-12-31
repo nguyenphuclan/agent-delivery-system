@@ -5,6 +5,20 @@ description: Every gate, review, and test run must report the SIZE of what it me
 
 # Measurement Integrity Protocol
 
+<!-- contents:start -->
+**Contents** - find the heading, read only that part:
+
+- `## The three invariants` - you are about to report a verdict: scope, absent input, negative result
+- `## The denominator rule` - you report a percent or a count
+- `## Report what you did NOT look at` - you write the end of a report
+- `## Prove the gate` - you build or change a check, or use check-scope.py
+- `## How each consumer applies it` - your skill is in the table
+- `## Anti-patterns` - examples of false green
+- `## Telemetry` - you log a run
+- `## Why this is not a per-skill nicety` - you doubt the rule
+
+<!-- contents:end -->
+
 ## Purpose
 
 A check gives you one visible signal — the verdict. It quietly depends on a second thing that stays

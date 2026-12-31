@@ -550,7 +550,7 @@ contracts:
         - "implement-summary.md"
         - "running services (env-gate confirmed)"
       optional:
-        - "{project_docs}/api/gateway_api_docs.yaml (if status: fresh — produced by scan-api-docs; stale check: compare fingerprint vs gateway controller source SHA)"
+        - "{project_docs}/scan-api-docs/gateway_api_docs.yaml (if status: fresh — produced by scan-api-docs; stale check: compare fingerprint vs gateway controller source SHA)"
     outputs:
       - "Updated entity YAMLs in public-project-docs/<project>/api/entities/"
       - "Postman collection synced"

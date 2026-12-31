@@ -20,6 +20,8 @@ User no longer needs `/assistant` prefix — pre-flight is built in.
 
 # domain-problem-solver — adaptive investigation orchestrator
 
+Read § Constraints at the end before Phase 1: they hold in every phase.
+
 ## Architecture
 
 Symmetric to do-ticket post-refactor:
@@ -552,6 +554,8 @@ Folder per topic:
 ```
 
 Folder name collision (different investigation, same name+date): append `-2`, `-3`.
+
+Session resolved with gaps on a critical entity: also follow `scan-init/surface-layers.md` S8, Promotion path.
 
 This folder is the **session workspace** — other skills (do-ticket, jira-to-requirements) may place related files here.
 

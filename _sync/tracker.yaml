@@ -30,9 +30,19 @@ skills:
   scan-init:
     source_files:
       - skills/scan-init/SKILL.md
+      - skills/scan-init/commands/*.md
+      - skills/scan-init/git-history.md
       - skills/scan-init/surface-layers.md
     last_synced_commit: e42fff8
     last_synced_at: 2026-11-13
+    sync_2026_12_31:
+      synced: >
+        SKILL.md split: one file per command in commands/ (the public text was moved, not copied from the
+        private file), scan-update and --schema-bump are part of this skill, flows is in scan-init all,
+        api path is scan-api-docs/, all fingerprints use git blob shas, git-history.md for a repo that is new.
+        surface-layers S8: the agent that closes a session promotes its findings by hand.
+      skipped: >
+        freshness.md (it came from the assistant skill, which is never mirrored). last_synced_commit not advanced.
     sync_2026_11_13:
       synced: >
         Business flows split: `scan-init flows` now owns flows/business_flows.yaml; flow_index.yaml
@@ -68,6 +78,17 @@ skills:
       - _shared/comment-protocol.md
     last_synced_commit: e42fff8
     last_synced_at: 2026-11-13
+    sync_2026_12_31:
+      synced: >
+        PARTIAL: agent-docs-layout (scan-api-docs/ path, commands/code.md pointer); measurement-integrity contents
+        list; pre-flight reads _config/projects.yaml; po-questions: still failing after 2 rounds = do not post;
+        ticket_cost prices of 2026-12-29.
+      skipped: >
+        The standing yes to post a PO comment (one owner's rule); pre-flight memory step (needs the owner's own
+        hook); check_artifacts own-run (org_skill_bridge); audit-apply note on knowledge-audit (not mirrored).
+      not_decided: >
+        New private files since 2026-12-22 were not mirrored and wait for the owner's word: work-split/, the frame
+        index, department-review.md, rules/, and the new scripts in tools/. last_synced_commit not advanced.
     sync_2026_12_18:
       synced: >
         PARTIAL: bug-ledger-protocol "the ticket's own bug is not a row"; check_artifacts
@@ -121,6 +142,13 @@ skills:
       - skills/do-ticket/triage-scoring.md
     last_synced_commit: e42fff8
     last_synced_at: 2026-11-13
+    sync_2026_12_31:
+      synced: >
+        PARTIAL: phase-contracts path scan-api-docs/gateway_api_docs.yaml.
+      skipped: >
+        Engine v2 hunks (org_skill_bridge); model-routing and no-manual-qc "no Fable" (one owner's budget choice);
+        ticket ids allowed in code comments (owner's preference); PO comment posted with no new yes; the learn-crud
+        wording in verify.md (skill not mirrored). last_synced_commit not advanced.
     sync_2026_12_22:
       skipped: >
         Nothing synced: the new private work wraps a company-only org skill set (never mirrored).
@@ -281,6 +309,10 @@ skills:
       - skills/worktree-setup/SKILL.md
     last_synced_commit: e42fff8
     last_synced_at: 2026-11-13
+    sync_2026_12_31:
+      skipped: >
+        Nothing synced: clean-up now points to doc-manager and the token to a private secret tool. Neither is
+        mirrored, so the public file keeps its own full clean-up steps. last_synced_commit not advanced.
     sync_2026_12_22:
       synced: >
         PARTIAL: "one setup at a time" - a git *.lock in a main clone means another setup is running;
@@ -307,6 +339,8 @@ skills:
       - skills/enrich-requirements/SKILL.md
     last_synced_commit: e42fff8
     last_synced_at: 2026-11-13
+    sync_2026_12_31:
+      skipped: "Output language rule: one owner's preference. last_synced_commit not advanced."
     sync_2026_11_13:
       synced: >
         Reads the business-flows file (via business_flows_ref) + _concerns as an edge-case source;
@@ -320,6 +354,10 @@ skills:
     source_file: skills/promote-observations/SKILL.md
     last_synced_commit: e42fff8
     last_synced_at: 2026-11-13
+    sync_2026_12_31:
+      skipped: >
+        The rewrite routes rules to the owner's own lesson store and drops ticket-tail mode. The store is not
+        mirrored, so the public file stays as it is. last_synced_commit not advanced.
     sync_2026_11_13:
       synced: >
         Ticket-tail mode is manual only (do-ticket promotes at step 16-0 now); STEP 5 drain must match
@@ -344,6 +382,9 @@ skills:
       - skills/domain-problem-solver/strategies.yaml
     last_synced_commit: e42fff8
     last_synced_at: 2026-11-13
+    sync_2026_12_31:
+      synced: "PARTIAL: read Constraints before Phase 1; a session closed with gaps follows surface-layers S8."
+      skipped: "Index step through doc-manager (not mirrored). last_synced_commit not advanced."
     sync_2026_11_13:
       synced: >
         flow-trace FT-1/FT-2, the findings schema and two failure-mode rows read the business-flows file
@@ -358,6 +399,8 @@ skills:
       - skills/ticket-explain/share-template.md
     last_synced_commit: e42fff8
     last_synced_at: 2026-11-13
+    sync_2026_12_31:
+      skipped: "Module doc for one role: moved in from a private skill. last_synced_commit not advanced."
     sync_2026_11_13:
       synced: >
         Business flows are found through business_flows_ref and used as plain-language material.
@@ -373,6 +416,8 @@ skills:
       - skills/spike/failure-modes.yaml
     last_synced_commit: e42fff8
     last_synced_at: 2026-11-13
+    sync_2026_12_31:
+      skipped: "New name of the org ticket-writing skill. last_synced_commit not advanced."
     sync_2026_11_13:
       synced: >
         Hard rule 12 (the spike deletes its own build output), build-outputs.txt artifact, done

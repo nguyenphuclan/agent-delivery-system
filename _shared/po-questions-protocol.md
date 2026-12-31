@@ -67,8 +67,8 @@ Prompt shape:
 > anything here a question you would expect the team to decide themselves? Is anything you would want to
 > know missing? Be strict: a question you need to think about for more than a minute fails.
 
-Fix every fail, then run the check once more (at most 2 rounds). Still failing after 2 → post anyway and
-write the open fail into `po-questions.md` for the owner. Record the rounds in `po-questions.md`
+Fix every fail, then run the check once more (at most 2 rounds). Still failing after 2 → do not post:
+show the owner the text and the open fail, and write it into `po-questions.md`. Record the rounds in `po-questions.md`
 (`PO-reader: 2 rounds, 3 fixes`). Skip the check only when the comment has no Q and no P.
 
 ## 4. The comment

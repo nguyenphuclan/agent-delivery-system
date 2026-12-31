@@ -55,10 +55,10 @@ Run these in order. Skip any check that's already satisfied in the current sessi
 
 2. **Observations apply** — read `~/.claude/skills/assistant/observations.md`. For every entry with `count ≥ 2`, apply as mandatory behavior for this skill's run.
 
-3. **Project context resolution** — read `~/.claude/skills/assistant/projects.md`. Confirm:
+3. **Project context resolution** — read `_config/projects.yaml` (how: `project-config-protocol.md`). Confirm:
    - `active` project is set
    - All fields the skill requires (`output`, `repos`, `db`, `jira_prefix` per skill's needs) are populated
-   - If any required field missing → G10: ask once, save to projects.md, continue
+   - If any required field missing → G10: ask once, save to `_config/projects.yaml`, continue
 
 4. **Two-store knowledge lookup** — read keyword indexes from BOTH knowledge stores:
    - **Personal store** (vault, portable, GitHub repo): `$VAULT_PATH/_meta/INDEX.md` — engineering brain, learning, reference, life-ops, notes

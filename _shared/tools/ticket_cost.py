@@ -37,8 +37,13 @@ from datetime import datetime
 
 # USD per million tokens: (input, output, cache read). Source: Anthropic's published model prices, cached
 # 2026-09-25. Cache reads are 0.1x input except where the price list says otherwise.
-PRICES_AS_OF = '2026-09-25'
+PRICES_AS_OF = '2026-12-29'
 PRICES = {
+    # 5.6 / 5.2 family: platform.claude.com pricing page, read 2026-12-29. haiku-5-5 is the row for prompts over 100k.
+    'claude-fable-5-2': (8.0, 40.0, 0.20),
+    'claude-opus-5-6': (4.0, 20.0, 0.20),
+    'claude-sonnet-5-6': (2.0, 10.0, 0.10),
+    'claude-haiku-5-5': (0.5, 2.5, 0.05),
     'claude-fable-5-1': (10.0, 50.0, 0.25),
     'claude-mythos-5-1': (10.0, 50.0, 0.25),
     'claude-fable-5': (10.0, 50.0, 1.00),

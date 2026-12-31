@@ -123,7 +123,7 @@ subtypes:
 
 **Verify rule.** During `scan-init verify`, scan every section header in `knowledge_*.md` and `flows/*.md`. If the section contains a verb in {create, terminate, cancel, deliver, route, update, link, unlink} but lacks a `See also:` block → emit warning.
 
-**Curation.** This is the only surface layer that MUST be curated (agent cannot reliably detect paired flows from raw code). `learn` and `promote-observations` skills enforce the rule at write-time for any new section.
+**Curation.** This is the only surface layer that MUST be curated (agent cannot reliably detect paired flows from raw code). The `learn` skill enforces the rule at write-time for any new section.
 
 ---
 
@@ -262,7 +262,7 @@ WORKFLOW:
 
 ## S8 — `domain/lifecycle_traces/<entity>.yaml` per critical entity
 
-**Where:** `public-project-docs/<project>/domain/lifecycle_traces/<entity>.yaml`, populated by promoting findings from completed DPS sessions (via `/promote-observations`) or curated by hand.
+**Where:** `public-project-docs/<project>/domain/lifecycle_traces/<entity>.yaml`, populated by promoting findings from completed DPS sessions (see Promotion path) or curated by hand.
 
 **Purpose.** A pre-computed map of every code touchpoint on every lifecycle stage (create / update / clear / propagate / read) for a critical entity — together with the **traps** found along each path. Lets `do-ticket analyze` surface code-level lifecycle gaps without escalating to DPS, when those gaps have already been investigated in prior tickets.
 
@@ -364,7 +364,7 @@ cross_references:
 - WARN per critical entity (detection signal fires) that lacks a `domain/lifecycle_traces/<entity>.yaml`.
 - **FAIL** if a DPS session under `domain-problem-solver/open/*` has `dps_final_status: RESOLVED` and `gaps[].location` references a critical entity, but no corresponding `lifecycle_traces/<entity>.yaml` has been promoted — DPS findings going stale in session folders is the failure mode this layer exists to prevent.
 
-**Promotion path.** When a DPS session resolves with gaps, `/promote-observations --from-dps <session-id>` MUST:
+**Promotion path.** When a DPS session resolves with gaps, the agent that closes the session does this by hand, before it reports:
 
 1. Identify the affected entity from `gaps[].path` / `domain_entities_in_scope`.
 2. Create or update `domain/lifecycle_traces/<entity>.yaml`, appending new traps to the appropriate `lifecycle_stages.<stage>.paths[].traps[]`.
@@ -543,7 +543,7 @@ Added after the PROJ-2016 do-ticket-analyze test. The test ran `do-ticket analyz
 
 All three were correctly identified in a prior DPS session (`domain-problem-solver/open/assigned-vendor-rerouting-2026-05-14/`), but the findings were locked in the session folder with no surface in scan-init artifacts. Analyst had no way to discover them without re-running DPS.
 
-S8 closes this: DPS findings get promoted to `domain/lifecycle_traces/<entity>.yaml` via `/promote-observations --from-dps`. Subsequent `do-ticket analyze` runs on tickets touching the same entity surface the traps automatically. The current chain (analyst → flag invariant → route to DPS → re-investigate) is replaced by (analyst → read lifecycle_trace → surface known traps → only route to DPS for truly novel paths).
+S8 closes this: DPS findings get promoted to `domain/lifecycle_traces/<entity>.yaml` when the DPS session closes. Subsequent `do-ticket analyze` runs on tickets touching the same entity surface the traps automatically. The current chain (analyst → flag invariant → route to DPS → re-investigate) is replaced by (analyst → read lifecycle_trace → surface known traps → only route to DPS for truly novel paths).
 
 **Backfill plan for Round 3.** Run `scan-init verify` — every RESOLVED DPS session under `domain-problem-solver/open/*` should now FAIL verify until its gaps are promoted to a lifecycle_trace. For acme specifically, promote the `assigned-vendor-rerouting-2026-05-14` session into `domain/lifecycle_traces/task_assigned_vendor.yaml` as the canonical first instance.
 

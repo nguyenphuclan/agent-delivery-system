@@ -42,7 +42,7 @@ public-project-docs/<project>/
 │   ├── ci.yaml
 │   ├── security.yaml
 │   └── _concerns.yaml
-├── api/                       ← scan-api-docs output (existing)
+├── scan-api-docs/             ← scan-api-docs output (existing)
 ├── runbooks/                  ← runbook skill output (existing)
 ├── specimens/                 ← specimen-sandbox output (existing)
 ├── concepts/                  ← project-specific judgments (existing)
@@ -125,7 +125,7 @@ artifacts:
     last_updated: <iso>
 
   api:
-    path: api/gateway_api_docs.yaml
+    path: scan-api-docs/gateway_api_docs.yaml
     consumer_phases: [15]
     last_updated: <iso>
 
@@ -376,7 +376,7 @@ Two parallel systems can flag the same code. To avoid duplication and contradict
 
 | System | What it holds | Schema lives in |
 |---|---|---|
-| `complexity_flags` (per shard, inside `code/domain_index_<service>_*.yaml`) | **Inventory** of structural antipatterns from a fixed registry (12 types: IMPLICIT_STATE, SHARED_MUTABLE_STATE, TEMPORAL_COUPLING, UNSTABLE_SHAPE, HIDDEN_CONVENTION, DEEP_DEPENDENCY, CLUSTER_BRANCH_EXPLOSION, OBSERVABLE_SPAGHETTI, COMPONENT_GOD_OBJECT, CROSS_REMOTE_COUPLING, CROSS_SERVICE_COUPLING, UNKNOWN). Each entry is a (type, location, symptom, risk) tuple. No user-facing prose, no triage. | scan-init/SKILL.md "Complexity Detection" |
+| `complexity_flags` (per shard, inside `code/domain_index_<service>_*.yaml`) | **Inventory** of structural antipatterns from a fixed registry (12 types: IMPLICIT_STATE, SHARED_MUTABLE_STATE, TEMPORAL_COUPLING, UNSTABLE_SHAPE, HIDDEN_CONVENTION, DEEP_DEPENDENCY, CLUSTER_BRANCH_EXPLOSION, OBSERVABLE_SPAGHETTI, COMPONENT_GOD_OBJECT, CROSS_REMOTE_COUPLING, CROSS_SERVICE_COUPLING, UNKNOWN). Each entry is a (type, location, symptom, risk) tuple. No user-facing prose, no triage. | scan-init/commands/code.md "Complexity Detection" |
 | `_concerns.yaml` (per folder, top-level) | **Judgment calls** with user-facing prose. Each entry is a (type, severity, confidence, location, description, ...) tuple. Drives user triage. | `_shared/agent-docs-layout.md` "Per-folder _concerns.yaml" |
 
 **Routing rule — where does a finding go?**
@@ -502,7 +502,7 @@ canonical_tags:
 
 ### `complexity_flag` registry growth discipline
 
-The 12-type registry (defined in `scan-init/SKILL.md` "Complexity Detection") is intentionally tight. Adding a new type changes future scan behavior across all repos, so promotion needs evidence — not one-off ideas.
+The 12-type registry (defined in `scan-init/commands/code.md` "Complexity Detection") is intentionally tight. Adding a new type changes future scan behavior across all repos, so promotion needs evidence — not one-off ideas.
 
 **Escape hatch when a finding doesn't fit any of the 12 types:**
 
@@ -528,7 +528,7 @@ A proposed new type (e.g. `DATA_CORRUPTION_AT_BOUNDARY` suggested by scheduler c
 Until promotion, `UNKNOWN` entries with the same `hint:` accumulate as evidence. The `/learn` skill periodically reviews all `UNKNOWN` flags and triggers promotion / rename / dismiss.
 
 **What promotion entails:**
-- Update scan-init/SKILL.md "Complexity Detection" table with the new type + 1-line symptom + default risk
+- Update scan-init/commands/code.md "Complexity Detection" table with the new type + 1-line symptom + default risk
 - Migrate accumulated `UNKNOWN` entries with matching `hint:` to the new type (preserve `linked_concern`)
 - Bump scan-init minor version
 - Note in `_index.yaml.scan_init_version` + drift entry if applicable
